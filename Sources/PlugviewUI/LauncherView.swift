@@ -35,16 +35,16 @@ public struct LauncherView: View {
             if let continueToPermissions = model.continueToPermissions {
                 PermissionsOnboarding(onContinue: continueToPermissions)
             } else {
-                Screen(art: .mark, title: "WAITING FOR PERMISSION", message: "Allow \(kind.name) access in the \(Platform.name) prompt.")
+                Screen(art: .mark, title: localized("WAITING FOR PERMISSION"), message: kind.promptMessage)
             }
         case .permissionDenied(let kind):
             PermissionDenied(kind: kind)
         case .waitingForSignal:
-            Screen(art: .waiting, title: "WAITING FOR SIGNAL", message: waitingMessage) {
-                Link(destination: helpURL) { Text("Help me connect") }.buttonStyle(BrandButtonStyle(isPrimary: false))
+            Screen(art: .waiting, title: localized("WAITING FOR SIGNAL"), message: waitingMessage) {
+                Link(destination: helpURL) { Text(localized("Help me connect")) }.buttonStyle(BrandButtonStyle(isPrimary: false))
             }
         case .ready(let devices):
-            Screen(art: .signal, title: "SIGNAL FOUND", message: readyMessage(for: devices)) {
+            Screen(art: .signal, title: localized("SIGNAL FOUND"), message: readyMessage(for: devices)) {
                 ForEach(devices, id: \.uniqueID) { device in
                     if let play = model.play, devices.count > 1 {
                         Button {
@@ -61,7 +61,7 @@ public struct LauncherView: View {
                     Button {
                         play(first)
                     } label: {
-                        Label(devices.count == 1 ? "Play" : "Play \(first.name)", systemImage: "play.fill")
+                        Label(devices.count == 1 ? localized("Play") : localized("Play \(first.name)"), systemImage: "play.fill")
                     }
                     .buttonStyle(BrandButtonStyle(isPrimary: true))
                     .keyboardShortcut(.defaultAction)
@@ -70,11 +70,14 @@ public struct LauncherView: View {
         case .playing:
             EmptyView()
         case .failed(let failure):
-            Screen(art: .mark, title: "COULD NOT START", titleColor: Palette.tally, message: "\(failure.deviceName): \(failure.reason)") {
+            Screen(
+                art: .mark, title: localized("COULD NOT START"), titleColor: Palette.tally,
+                message: "\(failure.deviceName): \(localized(english: failure.reason))"
+            ) {
                 if let retry = model.retry {
-                    Button(action: retry) { Label("Try again", systemImage: "arrow.clockwise") }.buttonStyle(BrandButtonStyle(isPrimary: true))
+                    Button(action: retry) { Label(localized("Try again"), systemImage: "arrow.clockwise") }.buttonStyle(BrandButtonStyle(isPrimary: true))
                 }
-                Link(destination: helpURL) { Text("Help me connect") }.buttonStyle(BrandButtonStyle(isPrimary: false))
+                Link(destination: helpURL) { Text(localized("Help me connect")) }.buttonStyle(BrandButtonStyle(isPrimary: false))
             }
         }
     }
@@ -92,13 +95,13 @@ public struct LauncherView: View {
 
     private func readyMessage(for devices: [DeviceInfo]) -> String? {
         guard devices.count > 1, model.play != nil else { return nil }
-        return model.isAutoPlayPending ? "Playing the one you used last, or pick another." : "Pick one. plugview remembers your choice."
+        return model.isAutoPlayPending ? localized("Playing the one you used last, or pick another.") : localized("Pick one. plugview remembers your choice.")
     }
 
     private var waitingMessage: String {
         model.waitingTarget == "a capture device"
-            ? "Plug a capture card into \(Platform.portName).\nYour console will show up here."
-            : "Plug in \(model.waitingTarget).\nIt will show up here."
+            ? Platform.plugInMessage
+            : localized("Plug in \(model.waitingTarget).\nIt will show up here.")
     }
 
     private let helpURL = Links.troubleshooting
@@ -218,26 +221,24 @@ private struct PermissionsOnboarding: View {
     let onContinue: () -> Void
 
     var body: some View {
-        Screen(art: .mark, title: "TWO PERMISSIONS", message: "\(Platform.name) asks for each one when you continue.") {
+        Screen(art: .mark, title: localized("TWO PERMISSIONS"), message: Platform.asksMessage) {
             VStack(alignment: .leading, spacing: 14) {
                 PermissionReason(
-                    symbol: "video", title: "Camera",
-                    detail: "Shows the picture from your capture card. plugview never turns on \(Platform.deviceOwner) camera.")
+                    symbol: "video", title: localized("Camera"), detail: Platform.cameraReason)
                 PermissionReason(
-                    symbol: "speaker.wave.2", title: "Microphone",
-                    detail: "Plays the sound from your console. plugview never listens to \(Platform.deviceOwner) microphone.")
+                    symbol: "speaker.wave.2", title: localized("Microphone"), detail: Platform.microphoneReason)
                 #if os(iOS)
                     Divider().overlay(Palette.line)
                     PermissionReason(
-                        symbol: "cable.connector.horizontal", title: "You need",
-                        detail: "A USB capture card (UVC) in the iPad's USB-C port, and an HDMI cable from your console to the card.")
+                        symbol: "cable.connector.horizontal", title: localized("You need"),
+                        detail: localized("A USB capture card (UVC) in the iPad's USB-C port, and an HDMI cable from your console to the card."))
                 #endif
             }
             .padding(16)
             .frame(width: 400)
             .background(Palette.raised, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.line))
-            Button("Continue", action: onContinue)
+            Button(localized("Continue"), action: onContinue)
                 .buttonStyle(BrandButtonStyle(isPrimary: true))
                 .keyboardShortcut(.defaultAction)
         }
@@ -270,10 +271,12 @@ private struct PermissionDenied: View {
         #if os(iOS)
             // iPadOS restarts the app itself when a privacy switch changes.
             Screen(
-                art: .mark, title: "\(kind.name.uppercased()) ACCESS IS OFF", titleColor: Palette.tally,
-                message: "Turn on \(kind.name.capitalized) in Settings › Apps › plugview, then come back."
+                art: .mark, title: kind.offTitle, titleColor: Palette.tally,
+                message: kind == .camera
+                    ? localized("Turn on Camera in Settings › Apps › plugview, then come back.")
+                    : localized("Turn on Microphone in Settings › Apps › plugview, then come back.")
             ) {
-                Button("Open Settings") {
+                Button(localized("Open Settings")) {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
                 .buttonStyle(BrandButtonStyle(isPrimary: true))
@@ -281,10 +284,12 @@ private struct PermissionDenied: View {
         #else
             // macOS applies the change only after a restart and offers "Quit & Reopen" itself.
             Screen(
-                art: .mark, title: "\(kind.name.uppercased()) ACCESS IS OFF", titleColor: Palette.tally,
-                message: "Turn on plugview in System Settings › Privacy & Security › \(kind.name.capitalized), then choose Quit & Reopen."
+                art: .mark, title: kind.offTitle, titleColor: Palette.tally,
+                message: kind == .camera
+                    ? localized("Turn on plugview in System Settings › Privacy & Security › Camera, then choose Quit & Reopen.")
+                    : localized("Turn on plugview in System Settings › Privacy & Security › Microphone, then choose Quit & Reopen.")
             ) {
-                Button("Open System Settings") {
+                Button(localized("Open System Settings")) {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(kind.settingsAnchor)") { openURL(url) }
                 }
                 .buttonStyle(BrandButtonStyle(isPrimary: true))
@@ -293,24 +298,41 @@ private struct PermissionDenied: View {
     }
 }
 
-/// Words that differ between the Mac and the iPad.
+/// Sentences that differ between the Mac and the iPad, whole so each language can word them its own way.
 private enum Platform {
     #if os(iOS)
-        static let name = "iPadOS"
-        static let portName = "the USB-C port"
-        static let deviceOwner = "the iPad's"
+        static var plugInMessage: String { localized("Plug a capture card into the USB-C port.\nYour console will show up here.") }
+        static var asksMessage: String { localized("iPadOS asks for each one when you continue.") }
+        static var cameraReason: String { localized("Shows the picture from your capture card. plugview never turns on the iPad's camera.") }
+        static var microphoneReason: String { localized("Plays the sound from your console. plugview never listens to the iPad's microphone.") }
     #else
-        static let name = "macOS"
-        static let portName = "a USB port"
-        static let deviceOwner = "your Mac's"
+        static var plugInMessage: String { localized("Plug a capture card into a USB port.\nYour console will show up here.") }
+        static var asksMessage: String { localized("macOS asks for each one when you continue.") }
+        static var cameraReason: String { localized("Shows the picture from your capture card. plugview never turns on your Mac's camera.") }
+        static var microphoneReason: String { localized("Plays the sound from your console. plugview never listens to your Mac's microphone.") }
     #endif
 }
 
 extension PermissionKind {
-    fileprivate var name: String {
+    /// The prompt screen's message while the system asks.
+    fileprivate var promptMessage: String {
+        #if os(iOS)
+            switch self {
+            case .camera: localized("Allow camera access in the iPadOS prompt.")
+            case .microphone: localized("Allow microphone access in the iPadOS prompt.")
+            }
+        #else
+            switch self {
+            case .camera: localized("Allow camera access in the macOS prompt.")
+            case .microphone: localized("Allow microphone access in the macOS prompt.")
+            }
+        #endif
+    }
+
+    fileprivate var offTitle: String {
         switch self {
-        case .camera: "camera"
-        case .microphone: "microphone"
+        case .camera: localized("CAMERA ACCESS IS OFF")
+        case .microphone: localized("MICROPHONE ACCESS IS OFF")
         }
     }
 

@@ -5,7 +5,7 @@ import Testing
 
 @testable import PlugviewUI
 
-/// Renders every launcher state to PNG for visual review against the roadmap mockups.
+/// Renders every launcher state to PNG for visual review against the roadmap mockups, in English and, in `es/`, Spanish.
 ///
 /// Runs only when `PLUGVIEW_RENDER_DIR` names an output folder, e.g.
 /// `PLUGVIEW_RENDER_DIR=/tmp/launcher swift test --filter LauncherSnapshots`.
@@ -16,6 +16,17 @@ import Testing
     @Test(.enabled(if: outputDirectory != nil)) func renderEveryState() throws {
         let outputDirectory = try #require(Self.outputDirectory)
         BrandFonts.register()
+        try renderAll(to: outputDirectory)
+
+        let spanish = try #require(ResourceBundle.found?.path(forResource: "es", ofType: "lproj").flatMap(Bundle.init(path:)))
+        ResourceBundle.strings = spanish
+        defer { ResourceBundle.strings = ResourceBundle.found }
+        let spanishDirectory = outputDirectory.appending(path: "es")
+        try FileManager.default.createDirectory(at: spanishDirectory, withIntermediateDirectories: true)
+        try renderAll(to: spanishDirectory)
+    }
+
+    private func renderAll(to outputDirectory: URL) throws {
         let card = DeviceInfo(uniqueID: "card", name: "UGREEN 25773", modelID: "", transport: .usb)
         let states: [(String, LauncherState, (LauncherModel) -> Void)] = [
             ("1-onboarding", .permissionNeeded(.camera), { $0.continueToPermissions = {} }),
@@ -68,8 +79,8 @@ import Testing
         options.aspect = .standard4x3
         options.allowsRecording = true
         options.showsPlaybackOptions = false
-        options.saveDestination = "Movies"
-        options.cardDetails = [CardDetail(label: "Card", value: "UGREEN 25773"), CardDetail(label: "Mode", value: "1920×1080 @ 60 fps")]
+        options.saveDestination = localized("Movies")
+        options.cardDetails = [CardDetail(label: localized("Card"), value: "UGREEN 25773"), CardDetail(label: localized("Mode"), value: "1920×1080 @ 60 fps")]
         // ImageRenderer draws no scroll or navigation views, so this one goes through an AppKit hosting view.
         try renderHosted(SettingsView(options: options) {}, size: NSSize(width: 620, height: 820), to: outputDirectory.appending(path: "13-settings-mac.png"))
 
@@ -81,7 +92,7 @@ import Testing
         let launcher = LauncherModel()
         launcher.state = .playing(card)
         let menuBar = MenuBarModel(version: "0.3.0")
-        menuBar.playingDetails = "1920×1080 @ 60 fps · audio from UGREEN 25773"
+        menuBar.playingDetails = "1920×1080 @ 60 fps · \(localized("audio from \("UGREEN 25773")"))"
         menuBar.canLaunchAtLogin = true
         menuBar.updateStatus = .available(version: "0.3.1", url: URL(filePath: "/"), canInstall: true)
         try render(MenuBarView(launcher: launcher, controls: controls, menuBar: menuBar), to: outputDirectory.appending(path: "8-menu-bar.png"))

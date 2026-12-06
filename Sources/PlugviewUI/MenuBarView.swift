@@ -40,14 +40,14 @@ public struct MenuBarView: View {
     }
 
     private var videoSection: some View {
-        Section(title: "VIDEO") {
+        Section(title: localized("VIDEO")) {
             if controls.devices.count > 1 {
-                Row(title: "Device") {
+                Row(title: localized("Device")) {
                     PanelMenu(title: currentDeviceName) { DeviceMenuItems(model: controls) }
                 }
             }
             if !controls.modes.isEmpty {
-                Row(title: "Resolution") {
+                Row(title: localized("Resolution")) {
                     ModePickerButton(controls: controls)
                 }
             }
@@ -55,19 +55,19 @@ public struct MenuBarView: View {
     }
 
     private var currentDeviceName: String {
-        controls.devices.first { $0.uniqueID == controls.playingDeviceID }?.name ?? controls.devices.first?.name ?? "None"
+        controls.devices.first { $0.uniqueID == controls.playingDeviceID }?.name ?? controls.devices.first?.name ?? localized("None")
     }
 
     private var generalSection: some View {
-        Section(title: "GENERAL") {
+        Section(title: localized("GENERAL")) {
             SettingToggle(
-                title: "Open when a card is plugged in", isOn: menuBar.opensOnPlugIn, onChange: menuBar.setOpensOnPlugIn,
-                help: "Needs plugview in the menu bar: keep it running, or launch it at login.")
+                title: localized("Open when a card is plugged in"), isOn: menuBar.opensOnPlugIn, onChange: menuBar.setOpensOnPlugIn,
+                help: localized("Needs plugview in the menu bar: keep it running, or launch it at login."))
             SettingToggle(
-                title: "Stay in the menu bar when closed", isOn: menuBar.keepsRunningInMenuBar, onChange: menuBar.setKeepsRunningInMenuBar,
-                help: "Closing the window releases the card; plugview keeps watching for it here.")
+                title: localized("Stay in the menu bar when closed"), isOn: menuBar.keepsRunningInMenuBar,
+                onChange: menuBar.setKeepsRunningInMenuBar, help: localized("Closing the window releases the card; plugview keeps watching for it here."))
             if menuBar.canLaunchAtLogin {
-                SettingToggle(title: "Launch at login", isOn: menuBar.launchesAtLogin, onChange: menuBar.setLaunchesAtLogin, help: nil)
+                SettingToggle(title: localized("Launch at login"), isOn: menuBar.launchesAtLogin, onChange: menuBar.setLaunchesAtLogin, help: nil)
                 if let note = menuBar.launchAtLoginNote {
                     Text(note).font(BrandFonts.sans(11)).foregroundStyle(Palette.signal).fixedSize(horizontal: false, vertical: true)
                 }
@@ -76,8 +76,8 @@ public struct MenuBarView: View {
     }
 
     private var updatesSection: some View {
-        Section(title: "UPDATES") {
-            SettingToggle(title: "Check for updates daily", isOn: menuBar.checksForUpdates, onChange: menuBar.setChecksForUpdates, help: nil)
+        Section(title: localized("UPDATES")) {
+            SettingToggle(title: localized("Check for updates daily"), isOn: menuBar.checksForUpdates, onChange: menuBar.setChecksForUpdates, help: nil)
             HStack {
                 updateText
                 Spacer()
@@ -88,44 +88,46 @@ public struct MenuBarView: View {
 
     @ViewBuilder private var updateText: some View {
         switch menuBar.updateStatus {
-        case .notChecked: Text("Not checked yet").foregroundStyle(Palette.muted)
-        case .checking: Text("Checking…").foregroundStyle(Palette.muted)
-        case .upToDate: Label("Up to date", systemImage: "checkmark.circle").foregroundStyle(Palette.ok)
+        case .notChecked: Text(localized("Not checked yet")).foregroundStyle(Palette.muted)
+        case .checking: Text(localized("Checking…")).foregroundStyle(Palette.muted)
+        case .upToDate: Label(localized("Up to date"), systemImage: "checkmark.circle").foregroundStyle(Palette.ok)
         case .available(let version, _, let canInstall):
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(version) is available").foregroundStyle(Palette.signal)
+                Text(localized("\(version) is available")).foregroundStyle(Palette.signal)
                 // Until plugview is signed with a Developer ID, macOS sees every build as a new app.
-                if canInstall { Text("macOS asks for camera access again after it").font(BrandFonts.sans(11)).foregroundStyle(Palette.muted) }
+                if canInstall { Text(localized("macOS asks for camera access again after it")).font(BrandFonts.sans(11)).foregroundStyle(Palette.muted) }
             }
         case .installing(let version, let progress):
-            Text(progress < 1 ? "Downloading \(version)… \(Int((progress * 100).rounded()))%" : "Installing \(version)…").foregroundStyle(Palette.muted)
-                .monospacedDigit()
-        case .installFailed(_, _, let reason): Text("Could not install: \(reason)").foregroundStyle(Palette.tally).lineLimit(2)
-        case .failed: Text("Could not check").foregroundStyle(Palette.tally)
+            Text(progress < 1 ? localized("Downloading \(version)… \(Int((progress * 100).rounded()))%") : localized("Installing \(version)…")).foregroundStyle(
+                Palette.muted
+            )
+            .monospacedDigit()
+        case .installFailed(_, _, let reason): Text(localized("Could not install: \(localized(english: reason))")).foregroundStyle(Palette.tally).lineLimit(2)
+        case .failed: Text(localized("Could not check")).foregroundStyle(Palette.tally)
         }
     }
 
     @ViewBuilder private var updateAction: some View {
         switch menuBar.updateStatus {
         case .available(_, _, true):
-            Button("Install and relaunch", action: menuBar.installUpdate).buttonStyle(PanelButtonStyle(isPrimary: true))
+            Button(localized("Install and relaunch"), action: menuBar.installUpdate).buttonStyle(PanelButtonStyle(isPrimary: true))
         case .available(_, let url, false), .installFailed(_, let url, _):
-            Link(destination: url) { Text("Download") }.buttonStyle(PanelButtonStyle(isPrimary: true))
+            Link(destination: url) { Text(localized("Download")) }.buttonStyle(PanelButtonStyle(isPrimary: true))
         case .installing(_, let progress):
             ProgressView(value: progress).progressViewStyle(.circular).controlSize(.small)
         case .checking:
             ProgressView().controlSize(.small)
         case .notChecked, .upToDate, .failed:
-            Button("Check now", action: menuBar.checkForUpdates).buttonStyle(PanelButtonStyle(isPrimary: false))
+            Button(localized("Check now"), action: menuBar.checkForUpdates).buttonStyle(PanelButtonStyle(isPrimary: false))
         }
     }
 
     private var footer: some View {
         HStack(spacing: 6) {
-            Link(destination: Links.guide) { Label("Guide", systemImage: "book") }
-            Link(destination: Links.issues) { Label("Report a problem", systemImage: "exclamationmark.bubble") }
+            Link(destination: Links.guide) { Label(localized("Guide"), systemImage: "book") }
+            Link(destination: Links.issues) { Label(localized("Report a problem"), systemImage: "exclamationmark.bubble") }
             Spacer()
-            Button("Quit", action: menuBar.quit).keyboardShortcut("q")
+            Button(localized("Quit"), action: menuBar.quit).keyboardShortcut("q")
         }
         .buttonStyle(PanelButtonStyle(isPrimary: false))
         .labelStyle(.titleOnly)
@@ -173,18 +175,19 @@ private struct StatusCard: View {
     }
 
     private var actionTitle: String {
-        if isPlayAction { return "Play" }
-        return menuBar.isWindowOpen ? "Show Window" : "Open Window"
+        if isPlayAction { return localized("Play") }
+        return menuBar.isWindowOpen ? localized("Show Window") : localized("Open Window")
     }
 
     private var status: (title: String, color: Color, name: String?, detail: String?) {
         switch launcher.state {
-        case .permissionNeeded: ("SETUP", Palette.signal, nil, "Open the window to allow camera and microphone access.")
-        case .permissionDenied: ("CAMERA ACCESS IS OFF", Palette.tally, nil, "Turn it on in System Settings › Privacy & Security › Camera.")
-        case .waitingForSignal: ("WAITING FOR SIGNAL", Palette.muted, nil, "Plug a capture card into a USB port.")
-        case .ready(let devices): ("SIGNAL FOUND", Palette.ok, devices.first?.name, devices.first.flatMap { launcher.readyDetails[$0.uniqueID] })
-        case .playing(let device): ("LIVE", Palette.tally, device.name, menuBar.playingDetails)
-        case .failed(let failure): ("COULD NOT START", Palette.tally, failure.deviceName, failure.reason)
+        case .permissionNeeded: (localized("SETUP"), Palette.signal, nil, localized("Open the window to allow camera and microphone access."))
+        case .permissionDenied:
+            (localized("CAMERA ACCESS IS OFF"), Palette.tally, nil, localized("Turn it on in System Settings › Privacy & Security › Camera."))
+        case .waitingForSignal: (localized("WAITING FOR SIGNAL"), Palette.muted, nil, localized("Plug a capture card into a USB port."))
+        case .ready(let devices): (localized("SIGNAL FOUND"), Palette.ok, devices.first?.name, devices.first.flatMap { launcher.readyDetails[$0.uniqueID] })
+        case .playing(let device): (localized("LIVE"), Palette.tally, device.name, menuBar.playingDetails)
+        case .failed(let failure): (localized("COULD NOT START"), Palette.tally, failure.deviceName, localized(english: failure.reason))
         }
     }
 }
@@ -245,7 +248,7 @@ private struct ModePickerButton: View {
             isOpen.toggle()
         } label: {
             HStack(spacing: 6) {
-                Text(controls.modeChoice?.title ?? "Automatic").lineLimit(1)
+                Text(controls.modeChoice?.title ?? localized("Automatic")).lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Palette.muted)
             }
         }

@@ -23,13 +23,5 @@ public enum BrandFonts {
         .custom(weight == .medium ? "GeistMono-Medium" : "GeistMono-SemiBold", fixedSize: size)
     }
 
-    /// Looked up by hand: SwiftPM's `Bundle.module` stops the process when the bundle is missing.
-    private static var fontsDirectory: URL? {
-        let bundleName = "plugview_PlugviewUI.bundle"
-        let searchDirectories = [Bundle.main.resourceURL, Bundle.main.executableURL?.deletingLastPathComponent()]
-        return searchDirectories.lazy
-            .compactMap { $0.flatMap { Bundle(url: $0.appending(path: bundleName)) } }
-            .compactMap { $0.url(forResource: "Fonts", withExtension: nil) }
-            .first
-    }
+    private static var fontsDirectory: URL? { ResourceBundle.found?.url(forResource: "Fonts", withExtension: nil) }
 }

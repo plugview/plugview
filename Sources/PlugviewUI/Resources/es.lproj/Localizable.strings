@@ -1,0 +1,239 @@
+/*
+  Spanish (neutral Latin American) for the Mac and iPad apps. Keys are the English text; interpolations are format
+  specifiers (%@ text, %lld whole number) and every value keeps the same ones (PlugviewUITests checks it).
+  Brand and product names stay as they are: plugview, PlayStation, Xbox, Nintendo Switch, HDCP, HDMI, VRR, UVC.
+  The console menu names come from spec/README.md ("Español") and must be checked on hardware before a release.
+*/
+
+/* Launcher */
+"WAITING FOR PERMISSION" = "ESPERANDO PERMISO";
+"Allow camera access in the macOS prompt." = "Permite el acceso a la cámara en el aviso de macOS.";
+"Allow microphone access in the macOS prompt." = "Permite el acceso al micrófono en el aviso de macOS.";
+"Allow camera access in the iPadOS prompt." = "Permite el acceso a la cámara en el aviso de iPadOS.";
+"Allow microphone access in the iPadOS prompt." = "Permite el acceso al micrófono en el aviso de iPadOS.";
+"WAITING FOR SIGNAL" = "ESPERANDO SEÑAL";
+"Plug a capture card into a USB port.\nYour console will show up here." = "Conecta una capturadora a un puerto USB.\nTu consola aparecerá aquí.";
+"Plug a capture card into the USB-C port.\nYour console will show up here." = "Conecta una capturadora al puerto USB-C.\nTu consola aparecerá aquí.";
+"Plug in %@.\nIt will show up here." = "Conecta %@.\nAparecerá aquí.";
+"Help me connect" = "Ayúdame a conectar";
+"SIGNAL FOUND" = "SEÑAL ENCONTRADA";
+"Playing the one you used last, or pick another." = "Reproduciendo la última que usaste, o elige otra.";
+"Pick one. plugview remembers your choice." = "Elige una. plugview recuerda tu elección.";
+"Play" = "Reproducir";
+"Play %@" = "Reproducir %@";
+"COULD NOT START" = "NO SE PUDO INICIAR";
+"Try again" = "Reintentar";
+"TWO PERMISSIONS" = "DOS PERMISOS";
+"macOS asks for each one when you continue." = "macOS te pedirá cada uno al continuar.";
+"iPadOS asks for each one when you continue." = "iPadOS te pedirá cada uno al continuar.";
+"Camera" = "Cámara";
+"Microphone" = "Micrófono";
+"Shows the picture from your capture card. plugview never turns on your Mac's camera." = "Muestra la imagen de tu capturadora. plugview nunca enciende la cámara de tu Mac.";
+"Shows the picture from your capture card. plugview never turns on the iPad's camera." = "Muestra la imagen de tu capturadora. plugview nunca enciende la cámara del iPad.";
+"Plays the sound from your console. plugview never listens to your Mac's microphone." = "Reproduce el sonido de tu consola. plugview nunca escucha el micrófono de tu Mac.";
+"Plays the sound from your console. plugview never listens to the iPad's microphone." = "Reproduce el sonido de tu consola. plugview nunca escucha el micrófono del iPad.";
+"You need" = "Necesitas";
+"A USB capture card (UVC) in the iPad's USB-C port, and an HDMI cable from your console to the card." = "Una capturadora USB (UVC) en el puerto USB-C del iPad y un cable HDMI de tu consola a la capturadora.";
+"Continue" = "Continuar";
+"CAMERA ACCESS IS OFF" = "SIN ACCESO A LA CÁMARA";
+"MICROPHONE ACCESS IS OFF" = "SIN ACCESO AL MICRÓFONO";
+"Turn on Camera in Settings › Apps › plugview, then come back." = "Activa Cámara en Configuración › Apps › plugview y vuelve.";
+"Turn on Microphone in Settings › Apps › plugview, then come back." = "Activa Micrófono en Configuración › Apps › plugview y vuelve.";
+"Open Settings" = "Abrir Configuración";
+"Turn on plugview in System Settings › Privacy & Security › Camera, then choose Quit & Reopen." = "Activa plugview en Ajustes del Sistema › Privacidad y seguridad › Cámara y elige Salir y volver a abrir.";
+"Turn on plugview in System Settings › Privacy & Security › Microphone, then choose Quit & Reopen." = "Activa plugview en Ajustes del Sistema › Privacidad y seguridad › Micrófono y elige Salir y volver a abrir.";
+"Open System Settings" = "Abrir Ajustes del Sistema";
+
+/* Controls bar */
+"Mute" = "Silenciar";
+"Unmute" = "Activar sonido";
+"Mute (M)" = "Silenciar (M)";
+"Unmute (M)" = "Activar sonido (M)";
+"Volume" = "Volumen";
+"Screenshot" = "Captura de pantalla";
+"Screenshot (S)" = "Captura de pantalla (S)";
+"Instant replay" = "Repetición instantánea";
+"Replay the last 30 seconds" = "Repetir los últimos 30 segundos";
+"Record" = "Grabar";
+"Stop recording" = "Detener grabación";
+"Recording time" = "Tiempo de grabación";
+"Auto" = "Auto";
+"Resolution and frame rate" = "Resolución y cuadros por segundo";
+"Capture device" = "Dispositivo de captura";
+"Settings" = "Ajustes";
+"Full Screen" = "Pantalla completa";
+"Full Screen (F)" = "Pantalla completa (F)";
+
+/* Resolution panel */
+"RESOLUTION" = "RESOLUCIÓN";
+"Automatic" = "Automático";
+"The smoothest mode the card offers" = "El modo más fluido de la capturadora";
+"Other sizes (%lld)" = "Otros tamaños (%lld)";
+"Full-range colors" = "Colores de rango completo";
+"Turn on if blacks look gray and colors washed out" = "Actívalo si los negros se ven grises y los colores deslavados";
+
+/* Signal watch (spec/README.md, "Signal watch and picture help") */
+"NO SIGNAL" = "SIN SEÑAL";
+"%@ stopped sending a picture. Reconnecting…" = "%@ dejó de enviar imagen. Reconectando…";
+"BLACK PICTURE" = "IMAGEN NEGRA";
+"The card sends a black picture. Usually the console's HDCP protection:" = "La capturadora envía una imagen negra. Casi siempre es la protección HDCP de la consola:";
+"NO GAME SOUND" = "SIN SONIDO DEL JUEGO";
+"The card sends silence. The console may be sending surround or Dolby sound:" = "La capturadora envía silencio. La consola puede estar enviando sonido envolvente o Dolby:";
+"No game sound" = "Sin sonido del juego";
+"Help" = "Ayuda";
+"Close" = "Cerrar";
+"PlayStation 5: Settings › System › HDMI › turn off Enable HDCP. PlayStation 4: Settings › System › turn off Enable HDCP." = "PlayStation 5: Configuración › Sistema › HDMI › desactiva Habilitar HDCP. PlayStation 4: Configuración › Sistema › desactiva Habilitar HDCP.";
+"Set the console to 1080p, and turn off 120 Hz and VRR output." = "Pon la consola en 1080p y desactiva la salida de 120 Hz y VRR.";
+"Nintendo Switch: it must sit in its dock. Switch Lite has no video output." = "Nintendo Switch: debe estar en su dock. La Switch Lite no tiene salida de video.";
+"Unplug the HDMI cable from the card and plug it back in." = "Desconecta el cable HDMI de la capturadora y vuelve a conectarlo.";
+"PlayStation 5: Settings › Sound › Audio Output › Audio Format (Priority) › Linear PCM." = "PlayStation 5: Configuración › Sonido › Salida de audio › Formato de audio (prioridad) › Linear PCM.";
+"Xbox: Settings › General › Volume & audio output › HDMI audio › Stereo uncompressed." = "Xbox: Configuración › General › Volumen y salida de audio › Audio HDMI › Estéreo sin comprimir.";
+"Nintendo Switch 2: set TV sound to Stereo." = "Nintendo Switch 2: pon el sonido de la TV en Estéreo.";
+"Unplug headphones from the controller or the console: game sound then goes back to HDMI." = "Desconecta los audífonos del control o de la consola: el sonido del juego vuelve al HDMI.";
+
+/* Toasts */
+"Screenshot saved" = "Captura de pantalla guardada";
+"Could not save the screenshot" = "No se pudo guardar la captura de pantalla";
+"Show" = "Mostrar";
+"Saved" = "Guardado";
+"Saved to Photos" = "Guardada en Fotos";
+"Could not record: %@" = "No se pudo grabar: %@";
+"Recording lost: %@" = "Grabación perdida: %@";
+"No replay: %@" = "Sin repetición: %@";
+"Could not save the replay" = "No se pudo guardar la repetición";
+"Disk almost full: recording saved" = "Disco casi lleno: grabación guardada";
+"Recording saved to Movies" = "Grabación guardada en Películas";
+"Replay saved to Movies" = "Repetición guardada en Películas";
+"Recording saved to Photos" = "Grabación guardada en Fotos";
+"Replay saved to Photos" = "Repetición guardada en Fotos";
+"iPad almost full: recording saved to Photos" = "iPad casi lleno: grabación guardada en Fotos";
+"Photos refused it: saved in Files › plugview › Recordings (%@)" = "Fotos no la aceptó: guardada en Archivos › plugview › Recordings (%@)";
+"No sound: microphone access is off" = "Sin sonido: el acceso al micrófono está desactivado";
+
+/* Settings */
+"SETTINGS" = "AJUSTES";
+"Done" = "Listo";
+"PICTURE" = "IMAGEN";
+"Shape" = "Forma";
+"Fill the screen" = "Llenar la pantalla";
+"Crops the edges instead of showing black bars. Double-tap the picture to switch." = "Recorta los bordes en vez de mostrar barras negras. Toca dos veces la imagen para cambiar.";
+"PLAYBACK" = "REPRODUCCIÓN";
+"Play when a card is connected" = "Reproducir al conectar una capturadora";
+"Starts the card you used last, or the only one." = "Inicia la última capturadora que usaste, o la única.";
+"Keep the screen awake" = "Mantener la pantalla encendida";
+"The screen never dims while a card plays." = "La pantalla no se atenúa mientras se reproduce una capturadora.";
+"Signal help" = "Ayuda con la señal";
+"Reconnects when the picture stops, and says what to check when the picture or sound is missing." = "Reconecta cuando la imagen se detiene y te dice qué revisar cuando falta la imagen o el sonido.";
+"RECORDING" = "GRABACIÓN";
+"Record button" = "Botón de grabar";
+"Adds a record button to the controls. Videos go to %@ with the card's sound. Off keeps the picture path as light as possible." = "Agrega un botón de grabar a los controles. Los videos van a %@ con el sonido de la capturadora. Desactivado, la imagen sigue el camino más ligero posible.";
+"Keeps the last 30 seconds so you can watch or save a moment after it happens. Encodes every frame while on, which uses more battery." = "Guarda los últimos 30 segundos para que veas o guardes un momento después de que pasa. Mientras está activada codifica cada cuadro y gasta más batería.";
+"CARD" = "CAPTURADORA";
+"Card" = "Capturadora";
+"Mode" = "Modo";
+"Format" = "Formato";
+"Sound" = "Sonido";
+"None" = "Ninguno";
+"None from this card" = "Esta capturadora no tiene";
+"Off (microphone access)" = "Desactivado (acceso al micrófono)";
+"Uncompressed (native)" = "Sin compresión (nativo)";
+"Uncompressed (converted)" = "Sin compresión (convertido)";
+"Compressed" = "Comprimido";
+"ABOUT" = "ACERCA DE";
+"Version %@" = "Versión %@";
+"Guide" = "Guía";
+"Troubleshooting" = "Solución de problemas";
+"Report a problem" = "Reportar problema";
+
+/* Picture shapes (AspectPreset) */
+"The shape the card sends" = "La forma que envía la capturadora";
+"TV consoles and PCs" = "Consolas de TV y PC";
+"Steam Deck and many laptops" = "Steam Deck y muchas laptops";
+"Retro consoles and older games" = "Consolas retro y juegos antiguos";
+"SNES and NES pixel shape" = "La forma de píxel de SNES y NES";
+
+/* Instant replay */
+"INSTANT REPLAY" = "REPETICIÓN INSTANTÁNEA";
+"Last 30 seconds" = "Últimos 30 segundos";
+"Saving…" = "Guardando…";
+"Save to %@" = "Guardar en %@";
+"Photos" = "Fotos";
+"Movies" = "Películas";
+
+/* iPad picture and keyboard */
+"Picture from the capture card" = "Imagen de la capturadora";
+"Tap to show the controls" = "Toca para mostrar los controles";
+"Fit picture" = "Ajustar imagen";
+"Fill screen" = "Llenar la pantalla";
+"Fill" = "Llenar";
+"Resolution" = "Resolución";
+"Louder" = "Subir volumen";
+"Quieter" = "Bajar volumen";
+
+/* Mac menu bar panel */
+"VIDEO" = "VIDEO";
+"Device" = "Dispositivo";
+"GENERAL" = "GENERAL";
+"Open when a card is plugged in" = "Abrir al conectar una capturadora";
+"Needs plugview in the menu bar: keep it running, or launch it at login." = "Necesita plugview en la barra de menús: déjalo abierto o ábrelo al iniciar sesión.";
+"Stay in the menu bar when closed" = "Seguir en la barra de menús al cerrar";
+"Closing the window releases the card; plugview keeps watching for it here." = "Al cerrar la ventana se libera la capturadora; plugview la sigue esperando aquí.";
+"Launch at login" = "Abrir al iniciar sesión";
+"Allow plugview in System Settings › General › Login Items." = "Permite plugview en Ajustes del Sistema › General › Ítems de inicio.";
+"macOS refused: %@" = "macOS lo rechazó: %@";
+"UPDATES" = "ACTUALIZACIONES";
+"Check for updates daily" = "Buscar actualizaciones a diario";
+"Not checked yet" = "Aún no se ha buscado";
+"Checking…" = "Buscando…";
+"Up to date" = "Al día";
+"%@ is available" = "Versión %@ disponible";
+"macOS asks for camera access again after it" = "Después, macOS vuelve a pedir acceso a la cámara";
+"Downloading %@… %lld%%" = "Descargando %@… %lld%%";
+"Installing %@…" = "Instalando %@…";
+"Could not install: %@" = "No se pudo instalar: %@";
+"Could not check" = "No se pudo buscar";
+"Install and relaunch" = "Instalar y reabrir";
+"Download" = "Descargar";
+"Check now" = "Buscar ahora";
+"Quit" = "Salir";
+"Show Window" = "Mostrar ventana";
+"Open Window" = "Abrir ventana";
+"SETUP" = "PERMISOS";
+"Open the window to allow camera and microphone access." = "Abre la ventana para permitir el acceso a la cámara y al micrófono.";
+"Turn it on in System Settings › Privacy & Security › Camera." = "Actívalo en Ajustes del Sistema › Privacidad y seguridad › Cámara.";
+"Plug a capture card into a USB port." = "Conecta una capturadora a un puerto USB.";
+"LIVE" = "EN VIVO";
+"audio from %@" = "audio de %@";
+"audio on" = "con audio";
+"no audio" = "sin audio";
+
+/* Mac menus */
+"About plugview" = "Acerca de plugview";
+"Check for Updates…" = "Buscar actualizaciones…";
+"Settings…" = "Ajustes…";
+"Hide plugview" = "Ocultar plugview";
+"Quit plugview" = "Salir de plugview";
+"View" = "Visualización";
+"Toggle Full Screen" = "Activar/desactivar pantalla completa";
+"Actual Size" = "Tamaño real";
+"Zoom In" = "Acercar";
+"Zoom Out" = "Alejar";
+"Keep on Top" = "Mantener al frente";
+"Picture and Recording…" = "Imagen y grabación…";
+"Window" = "Ventana";
+"Minimize" = "Minimizar";
+"Zoom" = "Zoom";
+
+/* Errors shown in the apps (their English text comes from PlugviewCapture and the update installer) */
+"the card sent no frame within a second" = "la capturadora no envió ningún cuadro en un segundo";
+"the card's frame could not be decoded" = "no se pudo decodificar el cuadro de la capturadora";
+"nothing is playing" = "no se está reproduciendo nada";
+"nothing to replay yet" = "todavía no hay nada que repetir";
+"recording is not available for this card" = "la grabación no está disponible para esta capturadora";
+"there is not enough free space to record" = "no hay suficiente espacio libre para grabar";
+"plugview cannot replace itself here" = "plugview no puede reemplazarse aquí";
+"the download is larger than expected" = "la descarga es más grande de lo esperado";
+"the download does not match the release" = "la descarga no coincide con la versión publicada";
+"the download could not be unpacked" = "no se pudo descomprimir la descarga";
+"the download is not plugview" = "la descarga no es plugview";
+"the download's signature is not valid" = "la firma de la descarga no es válida";

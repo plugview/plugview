@@ -53,6 +53,7 @@ app:
 	rm -rf $(APP) && mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	cp Sources/plugview/Resources/Info.plist $(APP)/Contents/
 	cp $(ICON) $(APP)/Contents/Resources/
+	cp -R Sources/plugview/Resources/es.lproj $(APP)/Contents/Resources/
 	bin="$$($(UNIVERSAL) --show-bin-path)" && cp "$$bin/plugview" $(APP)/Contents/MacOS/ && cp -R "$$bin/plugview_PlugviewUI.bundle" $(APP)/Contents/Resources/
 	codesign --force --sign - $(APP)
 	@echo $(APP)

@@ -12,8 +12,8 @@ public struct ReplayView: View {
     @State private var player: AVPlayer
     @State private var isSaving = false
 
-    /// `saveDestination` names where Save puts it: "Photos" on the iPad, "Movies" on the Mac.
-    public init(url: URL, saveDestination: String = "Photos", onSave: @escaping () async -> Void, onClose: @escaping () -> Void) {
+    /// `saveDestination` names where Save puts it, translated: "Photos" on the iPad, "Movies" on the Mac.
+    public init(url: URL, saveDestination: String = localized("Photos"), onSave: @escaping () async -> Void, onClose: @escaping () -> Void) {
         self.url = url
         self.saveDestination = saveDestination
         self.onSave = onSave
@@ -24,18 +24,18 @@ public struct ReplayView: View {
     public var body: some View {
         VStack(spacing: 18) {
             HStack {
-                Text("INSTANT REPLAY").font(BrandFonts.mono(13, .medium)).tracking(2.6).foregroundStyle(Palette.signal)
+                Text(localized("INSTANT REPLAY")).font(BrandFonts.mono(13, .medium)).tracking(2.6).foregroundStyle(Palette.signal)
                     .shadow(color: Palette.signal.opacity(0.5), radius: 6)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text("Last 30 seconds").font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
+                Text(localized("Last 30 seconds")).font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
             }
             VideoPlayer(player: player)
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.line))
             HStack(spacing: 12) {
-                Button("Close", action: onClose).buttonStyle(BrandButtonStyle(isPrimary: false)).keyboardShortcut(.cancelAction)
+                Button(localized("Close"), action: onClose).buttonStyle(BrandButtonStyle(isPrimary: false)).keyboardShortcut(.cancelAction)
                 Button {
                     isSaving = true
                     Task {
@@ -43,7 +43,7 @@ public struct ReplayView: View {
                         isSaving = false
                     }
                 } label: {
-                    Label(isSaving ? "Saving…" : "Save to \(saveDestination)", systemImage: "square.and.arrow.down")
+                    Label(isSaving ? localized("Saving…") : localized("Save to \(saveDestination)"), systemImage: "square.and.arrow.down")
                 }
                 .buttonStyle(BrandButtonStyle(isPrimary: true))
                 .disabled(isSaving)

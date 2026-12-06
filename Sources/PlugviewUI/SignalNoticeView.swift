@@ -10,20 +10,24 @@ public enum SignalNotice: Equatable, Sendable {
     case noGameSound
 }
 
-/// The console checklists, worded as in the spec so every platform says the same.
+/// The console checklists, worded as in the spec (English and Spanish) so every platform says the same.
 enum SignalHelp {
-    static let picture = [
-        "PlayStation 5: Settings › System › HDMI › turn off Enable HDCP. PlayStation 4: Settings › System › turn off Enable HDCP.",
-        "Set the console to 1080p, and turn off 120 Hz and VRR output.",
-        "Nintendo Switch: it must sit in its dock. Switch Lite has no video output.",
-        "Unplug the HDMI cable from the card and plug it back in.",
-    ]
-    static let sound = [
-        "PlayStation 5: Settings › Sound › Audio Output › Audio Format (Priority) › Linear PCM.",
-        "Xbox: Settings › General › Volume & audio output › HDMI audio › Stereo uncompressed.",
-        "Nintendo Switch 2: set TV sound to Stereo.",
-        "Unplug headphones from the controller or the console: game sound then goes back to HDMI.",
-    ]
+    static var picture: [String] {
+        [
+            localized("PlayStation 5: Settings › System › HDMI › turn off Enable HDCP. PlayStation 4: Settings › System › turn off Enable HDCP."),
+            localized("Set the console to 1080p, and turn off 120 Hz and VRR output."),
+            localized("Nintendo Switch: it must sit in its dock. Switch Lite has no video output."),
+            localized("Unplug the HDMI cable from the card and plug it back in."),
+        ]
+    }
+    static var sound: [String] {
+        [
+            localized("PlayStation 5: Settings › Sound › Audio Output › Audio Format (Priority) › Linear PCM."),
+            localized("Xbox: Settings › General › Volume & audio output › HDMI audio › Stereo uncompressed."),
+            localized("Nintendo Switch 2: set TV sound to Stereo."),
+            localized("Unplug headphones from the controller or the console: game sound then goes back to HDMI."),
+        ]
+    }
 }
 
 /// The notice over the video: "No signal" covers the picture (never a frozen frame); the hints are a dismissible panel.
@@ -50,15 +54,19 @@ public struct SignalNoticeView: View {
         case .noSignal(let deviceName, let showsHelp):
             ZStack {
                 Palette.cathode.opacity(0.92)
-                panel(title: "NO SIGNAL", message: "\(deviceName) stopped sending a picture. Reconnecting…", checklist: showsHelp ? SignalHelp.picture : [])
+                panel(
+                    title: localized("NO SIGNAL"), message: localized("\(deviceName) stopped sending a picture. Reconnecting…"),
+                    checklist: showsHelp ? SignalHelp.picture : [])
             }
         case .blackPicture:
             panel(
-                title: "BLACK PICTURE", message: "The card sends a black picture. Usually the console's HDCP protection:", checklist: SignalHelp.picture,
+                title: localized("BLACK PICTURE"), message: localized("The card sends a black picture. Usually the console's HDCP protection:"),
+                checklist: SignalHelp.picture,
                 isDismissible: true)
         case .noGameSound:
             panel(
-                title: "NO GAME SOUND", message: "The card sends silence. The console may be sending surround or Dolby sound:", checklist: SignalHelp.sound,
+                title: localized("NO GAME SOUND"), message: localized("The card sends silence. The console may be sending surround or Dolby sound:"),
+                checklist: SignalHelp.sound,
                 isDismissible: true)
         }
     }
@@ -74,7 +82,7 @@ public struct SignalNoticeView: View {
                 }
             }
             if isDismissible {
-                Button("Close") { model.signalNotice = nil }
+                Button(localized("Close")) { model.signalNotice = nil }
                     .buttonStyle(BrandButtonStyle(isPrimary: false))
                     .keyboardShortcut(.cancelAction)
                     .frame(maxWidth: .infinity, alignment: .trailing)

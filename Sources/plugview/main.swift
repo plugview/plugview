@@ -10,6 +10,11 @@ setvbuf(stdout, nil, _IOLBF, 0)
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 let launchMode = detectLaunchMode(arguments: arguments, parentProcessID: getppid())
+// The command stays English exactly as v0.1, including system error text, even though the bundle declares Spanish
+// for the app; set before anything is localized.
+if launchMode == .terminal {
+    UserDefaults.standard.setVolatileDomain(["AppleLanguages": ["en"]], forName: UserDefaults.argumentDomain)
+}
 
 let command: Command
 do {

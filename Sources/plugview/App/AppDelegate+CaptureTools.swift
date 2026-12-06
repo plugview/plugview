@@ -12,7 +12,7 @@ extension AppDelegate {
         playerOptions.allowsRecording = settings.allowsRecording
         playerOptions.keepsReplay = settings.keepsReplay
         playerOptions.showsPlaybackOptions = false
-        playerOptions.saveDestination = "Movies"
+        playerOptions.saveDestination = localized("Movies")
         windowController.setAspectRatio(settings.aspect.ratio)
         controls.openSettings = { [weak self] in self?.openPlayerSettings() }
         controls.toggleRecording = { [weak self] in self?.toggleRecording() }
@@ -26,9 +26,9 @@ extension AppDelegate {
         controls.canRecord = isRecorderAttached
         controls.canReplay = isReplayAttached
         playerOptions.cardDetails = [
-            CardDetail(label: "Card", value: activeCapture.videoName),
-            CardDetail(label: "Mode", value: activeCapture.mode.summary),
-            CardDetail(label: "Sound", value: activeCapture.audioName ?? "None"),
+            CardDetail(label: localized("Card"), value: activeCapture.videoName),
+            CardDetail(label: localized("Mode"), value: activeCapture.mode.summary),
+            CardDetail(label: localized("Sound"), value: activeCapture.audioName ?? localized("None")),
         ]
     }
 
@@ -95,7 +95,8 @@ extension AppDelegate {
                 print("Recording to \(CaptureSession.moviesDirectory.path)")
             } catch {
                 printError("recording failed to start: \(error)")
-                controls.toast = Toast(symbol: "exclamationmark.triangle", message: "Could not record: \(error)", isWarning: true)
+                controls.toast = Toast(
+                    symbol: "exclamationmark.triangle", message: localized("Could not record: \(localized(english: "\(error)"))"), isWarning: true)
             }
         }
     }
@@ -105,16 +106,18 @@ extension AppDelegate {
         switch outcome {
         case .savedToMovies(let url, let stoppedForStorage):
             print("Saved \(url.path)")
-            let message = stoppedForStorage ? "Disk almost full: recording saved" : (isReplay ? "Replay saved to Movies" : "Recording saved to Movies")
-            controls.toast = Toast(symbol: "checkmark.circle", message: message, actionTitle: "Show") {
+            let message =
+                stoppedForStorage
+                ? localized("Disk almost full: recording saved") : (isReplay ? localized("Replay saved to Movies") : localized("Recording saved to Movies"))
+            controls.toast = Toast(symbol: "checkmark.circle", message: message, actionTitle: localized("Show")) {
                 NSWorkspace.shared.activateFileViewerSelecting([url])
             }
         case .savedToPhotos, .savedToFiles:
             // The iPad's destinations; the Mac never gets them.
-            controls.toast = Toast(symbol: "checkmark.circle", message: "Saved")
+            controls.toast = Toast(symbol: "checkmark.circle", message: localized("Saved"))
         case .failed(let reason):
             printError("recording lost: \(reason)")
-            controls.toast = Toast(symbol: "exclamationmark.triangle", message: "Recording lost: \(reason)", isWarning: true)
+            controls.toast = Toast(symbol: "exclamationmark.triangle", message: localized("Recording lost: \(localized(english: reason))"), isWarning: true)
         }
     }
 
@@ -128,7 +131,7 @@ extension AppDelegate {
                 openReplayWindow(url)
             } catch {
                 printError("replay failed: \(error)")
-                controls.toast = Toast(symbol: "exclamationmark.triangle", message: "No replay: \(error)", isWarning: true)
+                controls.toast = Toast(symbol: "exclamationmark.triangle", message: localized("No replay: \(localized(english: "\(error)"))"), isWarning: true)
             }
         }
     }
@@ -143,7 +146,7 @@ extension AppDelegate {
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         window.contentViewController = NSHostingController(
-            rootView: ReplayView(url: url, saveDestination: "Movies", onSave: { [weak self] in await self?.saveReplay() }) { [weak window] in
+            rootView: ReplayView(url: url, saveDestination: localized("Movies"), onSave: { [weak self] in await self?.saveReplay() }) { [weak window] in
                 window?.close()
             })
         window.center()
@@ -161,7 +164,7 @@ extension AppDelegate {
         do {
             try FileManager.default.copyItem(at: url, to: copy)
         } catch {
-            controls.toast = Toast(symbol: "exclamationmark.triangle", message: "Could not save the replay", isWarning: true)
+            controls.toast = Toast(symbol: "exclamationmark.triangle", message: localized("Could not save the replay"), isWarning: true)
             return
         }
         recordingDidFinish(await capture.saveMovie(copy), isReplay: true)

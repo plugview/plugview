@@ -10,6 +10,7 @@ let strictSettings: [SwiftSetting] = [.enableUpcomingFeature("ExistentialAny")]
 
 let package = Package(
     name: "plugview",
+    defaultLocalization: "en",
     platforms: [.macOS(.v14), .iOS(.v17)],
     products: [
         .executable(name: "plugview", targets: ["plugview"]),
@@ -21,7 +22,7 @@ let package = Package(
     targets: [
         .target(name: "PlugviewCore", swiftSettings: strictSettings),
         .target(name: "PlugviewCapture", dependencies: ["PlugviewCore"], swiftSettings: strictSettings),
-        .target(name: "PlugviewUI", dependencies: ["PlugviewCore"], resources: [.copy("Fonts")], swiftSettings: strictSettings),
+        .target(name: "PlugviewUI", dependencies: ["PlugviewCore"], resources: [.copy("Fonts"), .process("Resources")], swiftSettings: strictSettings),
         .executableTarget(
             name: "plugview",
             dependencies: ["PlugviewCore", "PlugviewCapture", "PlugviewUI"],

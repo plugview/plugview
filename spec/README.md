@@ -165,6 +165,24 @@ The text is the same on every platform (menu names are the consoles' own; check 
 - Nintendo Switch 2: set TV sound to **Stereo**.
 - Unplug headphones from the controller or the console: game sound then goes back to HDMI.
 
+**Español** (the apps' Spanish text; the Spanish console menu names must be checked on hardware before a release,
+like the English ones):
+
+**Sin imagen: pantalla negra**
+- PlayStation 5: Configuración › Sistema › HDMI › desactiva **Habilitar HDCP**. PlayStation 4: Configuración ›
+  Sistema › desactiva **Habilitar HDCP**. La PlayStation 3 siempre protege su salida HDMI y no se puede capturar por
+  HDMI.
+- Pon la consola en **1080p** (las capturadoras con passthrough 4K igual capturan como máximo 1080p o 1440p).
+- Desactiva la salida de **120 Hz** y **VRR** en la consola.
+- Nintendo Switch: debe estar en su dock. La Switch Lite no tiene salida de video.
+- Desconecta el cable HDMI de la capturadora y vuelve a conectarlo.
+
+**Sin sonido del juego**
+- PlayStation 5: Configuración › Sonido › Salida de audio › Formato de audio (prioridad) › **Linear PCM**.
+- Xbox: Configuración › General › Volumen y salida de audio › Audio HDMI › **Estéreo sin comprimir**.
+- Nintendo Switch 2: pon el sonido de la TV en **Estéreo**.
+- Desconecta los audífonos del control o de la consola: el sonido del juego vuelve al HDMI.
+
 ### Card audio
 
 - **Play it at once**, on the system's default output, and follow that output when it changes (headphones plugged

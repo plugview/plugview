@@ -1,0 +1,4 @@
+/* The permission prompts in Spanish. */
+"NSCameraUsageDescription" = "Muestra la imagen de tu capturadora. plugview nunca enciende las cámaras del iPad.";
+"NSMicrophoneUsageDescription" = "Reproduce el sonido de tu consola. plugview nunca escucha el micrófono del iPad.";
+"NSPhotoLibraryAddUsageDescription" = "Guarda tus capturas de pantalla y grabaciones en Fotos.";

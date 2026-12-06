@@ -23,8 +23,8 @@ public final class PlayerOptions {
     public var keepsReplay = false
     /// The settings sheet shows the playback section (the iPad); the Mac has those choices in its menu bar panel.
     public var showsPlaybackOptions = true
-    /// Where recordings and replays go, for the settings text and the replay screen: "Photos" or "Movies".
-    public var saveDestination = "Photos"
+    /// Where recordings and replays go, translated, for the settings text and the replay screen: "Photos" or "Movies".
+    public var saveDestination = localized("Photos")
     /// Facts about the playing card for the settings sheet; empty while nothing plays.
     public var cardDetails: [CardDetail] = []
 

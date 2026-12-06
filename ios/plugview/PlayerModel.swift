@@ -261,10 +261,10 @@ final class PlayerModel {
         Task {
             do {
                 try await capture.saveScreenshotToPhotos()
-                controls.toast = Toast(symbol: "camera", message: "Saved to Photos")
+                controls.toast = Toast(symbol: "camera", message: localized("Saved to Photos"))
             } catch {
                 appLog.error("screenshot failed: \(String(describing: error), privacy: .public)")
-                controls.toast = Toast(symbol: "exclamationmark.triangle", message: "Could not save the screenshot", isWarning: true)
+                controls.toast = Toast(symbol: "exclamationmark.triangle", message: localized("Could not save the screenshot"), isWarning: true)
             }
         }
     }
@@ -281,7 +281,8 @@ final class PlayerModel {
                 controls.recordingStartedAt = .now
             } catch {
                 appLog.error("recording failed to start: \(String(describing: error), privacy: .public)")
-                controls.toast = Toast(symbol: "exclamationmark.triangle", message: "Could not record: \(error)", isWarning: true)
+                controls.toast = Toast(
+                    symbol: "exclamationmark.triangle", message: localized("Could not record: \(localized(english: "\(error)"))"), isWarning: true)
             }
         }
     }
@@ -296,7 +297,7 @@ final class PlayerModel {
                 replayURL = url
             } catch {
                 appLog.error("replay failed: \(String(describing: error), privacy: .public)")
-                controls.toast = Toast(symbol: "exclamationmark.triangle", message: "No replay: \(error)", isWarning: true)
+                controls.toast = Toast(symbol: "exclamationmark.triangle", message: localized("No replay: \(localized(english: "\(error)"))"), isWarning: true)
             }
         }
     }
@@ -309,7 +310,7 @@ final class PlayerModel {
         do {
             try FileManager.default.copyItem(at: url, to: copy)
         } catch {
-            controls.toast = Toast(symbol: "exclamationmark.triangle", message: "Could not save the replay", isWarning: true)
+            controls.toast = Toast(symbol: "exclamationmark.triangle", message: localized("Could not save the replay"), isWarning: true)
             return
         }
         recordingDidFinish(await capture.saveMovie(copy), isReplay: true)
@@ -325,21 +326,24 @@ final class PlayerModel {
         if !isReplay { controls.recordingStartedAt = nil }
         switch outcome {
         case .savedToPhotos(let stoppedForStorage):
-            let what = isReplay ? "Replay" : "Recording"
+            let saved = isReplay ? localized("Replay saved to Photos") : localized("Recording saved to Photos")
             controls.toast = Toast(
-                symbol: "checkmark.circle", message: stoppedForStorage ? "iPad almost full: recording saved to Photos" : "\(what) saved to Photos")
+                symbol: "checkmark.circle", message: stoppedForStorage ? localized("iPad almost full: recording saved to Photos") : saved)
         case .savedToMovies:
             // The Mac's destination; the iPad never gets it.
-            controls.toast = Toast(symbol: "checkmark.circle", message: "Saved")
+            controls.toast = Toast(symbol: "checkmark.circle", message: localized("Saved"))
         case .savedToFiles(let fileName):
-            controls.toast = Toast(symbol: "folder", message: "Photos refused it: saved in Files › plugview › Recordings (\(fileName))", isWarning: true)
+            controls.toast = Toast(
+                symbol: "folder", message: localized("Photos refused it: saved in Files › plugview › Recordings (\(fileName))"), isWarning: true)
         case .failed(let reason):
-            controls.toast = Toast(symbol: "exclamationmark.triangle", message: "Recording lost: \(reason)", isWarning: true)
+            controls.toast = Toast(symbol: "exclamationmark.triangle", message: localized("Recording lost: \(localized(english: reason))"), isWarning: true)
         }
     }
 
     private func warnAboutMissingSound() {
-        controls.toast = Toast(symbol: "speaker.slash", message: "No sound: microphone access is off", actionTitle: "Settings", isWarning: true) {
+        controls.toast = Toast(
+            symbol: "speaker.slash", message: localized("No sound: microphone access is off"), actionTitle: localized("Settings"), isWarning: true
+        ) {
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         }
     }
@@ -365,16 +369,16 @@ final class PlayerModel {
     private func cardDetails(for active: ActiveCapture) -> [CardDetail] {
         let encoding =
             switch active.mode.encoding {
-            case .native: "Uncompressed (native)"
-            case .converted: "Uncompressed (converted)"
-            case .compressed: "Compressed"
+            case .native: localized("Uncompressed (native)")
+            case .converted: localized("Uncompressed (converted)")
+            case .compressed: localized("Compressed")
             }
-        let sound = active.audioName ?? (isAudioGranted ? "None from this card" : "Off (microphone access)")
+        let sound = active.audioName ?? (isAudioGranted ? localized("None from this card") : localized("Off (microphone access)"))
         return [
-            CardDetail(label: "Card", value: active.videoName),
-            CardDetail(label: "Mode", value: active.mode.summary),
-            CardDetail(label: "Format", value: encoding),
-            CardDetail(label: "Sound", value: sound),
+            CardDetail(label: localized("Card"), value: active.videoName),
+            CardDetail(label: localized("Mode"), value: active.mode.summary),
+            CardDetail(label: localized("Format"), value: encoding),
+            CardDetail(label: localized("Sound"), value: sound),
         ]
     }
 
@@ -394,8 +398,8 @@ final class PlayerModel {
             ]
             controls.activeMode = controls.modes.first
             options.cardDetails = [
-                CardDetail(label: "Card", value: card.name), CardDetail(label: "Mode", value: "1920×1080 @ 60 fps"),
-                CardDetail(label: "Format", value: "Uncompressed (native)"), CardDetail(label: "Sound", value: "USB Audio"),
+                CardDetail(label: localized("Card"), value: card.name), CardDetail(label: localized("Mode"), value: "1920×1080 @ 60 fps"),
+                CardDetail(label: localized("Format"), value: localized("Uncompressed (native)")), CardDetail(label: localized("Sound"), value: "USB Audio"),
             ]
             switch demo {
             case .welcome:
@@ -414,7 +418,7 @@ final class PlayerModel {
             case .noSignal: controls.signalNotice = .noSignal(deviceName: card.name, showsHelp: true)
             case .blackPicture: controls.signalNotice = .blackPicture
             case .noSound:
-                controls.toast = Toast(symbol: "speaker.slash", message: "No game sound", actionTitle: "Help", isWarning: true) {}
+                controls.toast = Toast(symbol: "speaker.slash", message: localized("No game sound"), actionTitle: localized("Help"), isWarning: true) {}
             case .fill: options.isFilling = true
             case .muted: controls.isMuted = true
             case .settings:

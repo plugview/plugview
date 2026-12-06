@@ -35,12 +35,12 @@ public struct SettingsView: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text("SETTINGS").font(BrandFonts.mono(13, .medium)).tracking(2.6).foregroundStyle(Palette.signal)
+                    Text(localized("SETTINGS")).font(BrandFonts.mono(13, .medium)).tracking(2.6).foregroundStyle(Palette.signal)
                         .shadow(color: Palette.signal.opacity(0.5), radius: 6)
                         .accessibilityAddTraits(.isHeader)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", action: onDone).font(BrandFonts.mono(14, .medium)).foregroundStyle(Palette.signal)
+                    Button(localized("Done"), action: onDone).font(BrandFonts.mono(14, .medium)).foregroundStyle(Palette.signal)
                 }
             }
         }
@@ -52,56 +52,61 @@ public struct SettingsView: View {
     }
 
     private var pictureSection: some View {
-        SettingsSection(title: "PICTURE") {
+        SettingsSection(title: localized("PICTURE")) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Shape").font(BrandFonts.sans(15, .semibold))
+                Text(localized("Shape")).font(BrandFonts.sans(15, .semibold))
                 HStack(spacing: 8) {
                     ForEach(AspectPreset.allCases, id: \.self) { preset in
                         AspectChip(preset: preset, isSelected: options.aspect == preset) { options.aspect = preset }
                     }
                 }
-                Text(options.aspect.detail).font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
+                Text(localized(english: options.aspect.detail)).font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
             }
             .padding(14)
             #if os(iOS)
                 Divider().overlay(Palette.line)
                 SettingsToggle(
-                    title: "Fill the screen", detail: "Crops the edges instead of showing black bars. Double-tap the picture to switch.",
+                    title: localized("Fill the screen"), detail: localized("Crops the edges instead of showing black bars. Double-tap the picture to switch."),
                     isOn: $options.isFilling)
             #endif
         }
     }
 
     private var playbackSection: some View {
-        SettingsSection(title: "PLAYBACK") {
+        SettingsSection(title: localized("PLAYBACK")) {
             SettingsToggle(
-                title: "Play when a card is connected", detail: "Starts the card you used last, or the only one.", isOn: $options.playsOnConnect)
-            Divider().overlay(Palette.line)
-            SettingsToggle(title: "Keep the screen awake", detail: "The screen never dims while a card plays.", isOn: $options.keepsScreenAwake)
+                title: localized("Play when a card is connected"), detail: localized("Starts the card you used last, or the only one."),
+                isOn: $options.playsOnConnect)
             Divider().overlay(Palette.line)
             SettingsToggle(
-                title: "Signal help", detail: "Reconnects when the picture stops, and says what to check when the picture or sound is missing.",
+                title: localized("Keep the screen awake"), detail: localized("The screen never dims while a card plays."), isOn: $options.keepsScreenAwake)
+            Divider().overlay(Palette.line)
+            SettingsToggle(
+                title: localized("Signal help"),
+                detail: localized("Reconnects when the picture stops, and says what to check when the picture or sound is missing."),
                 isOn: $options.watchesSignal)
         }
     }
 
     private var recordingSection: some View {
-        SettingsSection(title: "RECORDING") {
+        SettingsSection(title: localized("RECORDING")) {
             SettingsToggle(
-                title: "Record button",
-                detail:
-                    "Adds a record button to the controls. Videos go to \(options.saveDestination) with the card's sound. Off keeps the picture path as light as possible.",
+                title: localized("Record button"),
+                detail: localized(
+                    "Adds a record button to the controls. Videos go to \(options.saveDestination) with the card's sound. Off keeps the picture path as light as possible."
+                ),
                 isOn: $options.allowsRecording)
             Divider().overlay(Palette.line)
             SettingsToggle(
-                title: "Instant replay",
-                detail: "Keeps the last 30 seconds so you can watch or save a moment after it happens. Encodes every frame while on, which uses more battery.",
+                title: localized("Instant replay"),
+                detail: localized(
+                    "Keeps the last 30 seconds so you can watch or save a moment after it happens. Encodes every frame while on, which uses more battery."),
                 isOn: $options.keepsReplay)
         }
     }
 
     private var cardSection: some View {
-        SettingsSection(title: "CARD") {
+        SettingsSection(title: localized("CARD")) {
             ForEach(Array(options.cardDetails.enumerated()), id: \.element.id) { index, detail in
                 if index > 0 { Divider().overlay(Palette.line) }
                 HStack {
@@ -116,22 +121,22 @@ public struct SettingsView: View {
     }
 
     private var aboutSection: some View {
-        SettingsSection(title: "ABOUT") {
+        SettingsSection(title: localized("ABOUT")) {
             HStack {
                 MarkView().frame(width: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("plugview").font(BrandFonts.mono(15, .medium))
-                    Text("Version \(plugviewVersion)").font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
+                    Text(localized("Version \(plugviewVersion)")).font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
                 }
                 Spacer()
             }
             .padding(14)
             Divider().overlay(Palette.line)
-            SettingsLink(title: "Guide", url: Links.guide)
+            SettingsLink(title: localized("Guide"), url: Links.guide)
             Divider().overlay(Palette.line)
-            SettingsLink(title: "Troubleshooting", url: Links.troubleshooting)
+            SettingsLink(title: localized("Troubleshooting"), url: Links.troubleshooting)
             Divider().overlay(Palette.line)
-            SettingsLink(title: "Report a problem", url: Links.issues)
+            SettingsLink(title: localized("Report a problem"), url: Links.issues)
         }
     }
 }
@@ -197,7 +202,7 @@ private struct AspectChip: View {
         Button(action: action) {
             VStack(spacing: 8) {
                 outline.frame(width: 40, height: 28)
-                Text(preset == .automatic ? "Auto" : preset.title).font(BrandFonts.mono(11, .medium))
+                Text(preset == .automatic ? localized("Auto") : preset.title).font(BrandFonts.mono(11, .medium))
             }
             .frame(maxWidth: .infinity, minHeight: 72)
             .foregroundStyle(isSelected ? Palette.signal : Palette.bone)
@@ -206,8 +211,8 @@ private struct AspectChip: View {
             .contentShape(RoundedRectangle(cornerRadius: 9))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(preset.title)
-        .accessibilityHint(preset.detail)
+        .accessibilityLabel(localized(english: preset.title))
+        .accessibilityHint(localized(english: preset.detail))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

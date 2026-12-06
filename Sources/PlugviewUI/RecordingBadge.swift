@@ -9,7 +9,7 @@ struct RecordingTime: View {
         TimelineView(.periodic(from: startedAt, by: 1)) { context in
             Text(elapsedTimeText(seconds: context.date.timeIntervalSince(startedAt))).monospacedDigit()
         }
-        .accessibilityLabel("Recording time")
+        .accessibilityLabel(localized("Recording time"))
     }
 }
 
@@ -25,7 +25,7 @@ public struct RecordingBadge: View {
     public var body: some View {
         HStack(spacing: 7) {
             Circle().fill(Palette.tally).frame(width: 8, height: 8).opacity(isLit ? 1 : 0.3)
-            Text("REC").tracking(1.4)
+            Text(localized("REC")).tracking(1.4)
             RecordingTime(startedAt: startedAt)
         }
         .font(BrandFonts.mono(12, .medium))

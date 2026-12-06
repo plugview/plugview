@@ -18,8 +18,8 @@ public struct ControlsView: View {
                 Image(systemName: speakerSymbol).contentTransition(.symbolEffect(.replace)).frame(width: 18)
             }
             .buttonStyle(ControlButtonStyle())
-            .help(isSilent ? "Unmute (M)" : "Mute (M)")
-            .accessibilityLabel(isSilent ? "Unmute" : "Mute")
+            .help(isSilent ? localized("Unmute (M)") : localized("Mute (M)"))
+            .accessibilityLabel(isSilent ? localized("Unmute") : localized("Mute"))
 
             HStack(spacing: 10) {
                 VolumeTrack(percent: model.effectiveVolumePercent, onChange: model.setVolume)
@@ -32,16 +32,16 @@ public struct ControlsView: View {
                 Image(systemName: "camera").frame(width: 18)
             }
             .buttonStyle(ControlButtonStyle())
-            .help("Screenshot (S)")
-            .accessibilityLabel("Screenshot")
+            .help(localized("Screenshot (S)"))
+            .accessibilityLabel(localized("Screenshot"))
 
             if model.canReplay {
                 Button(action: model.showReplay) {
                     Image(systemName: "gobackward.30").frame(width: 18)
                 }
                 .buttonStyle(ControlButtonStyle())
-                .help("Instant replay")
-                .accessibilityLabel("Replay the last 30 seconds")
+                .help(localized("Instant replay"))
+                .accessibilityLabel(localized("Replay the last 30 seconds"))
             }
 
             if model.canRecord { recordButton }
@@ -54,8 +54,8 @@ public struct ControlsView: View {
                     Image(systemName: "gearshape").frame(width: 18)
                 }
                 .buttonStyle(ControlButtonStyle())
-                .help("Settings")
-                .accessibilityLabel("Settings")
+                .help(localized("Settings"))
+                .accessibilityLabel(localized("Settings"))
             }
 
             if model.canToggleFullScreen {
@@ -63,8 +63,8 @@ public struct ControlsView: View {
                     Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 18)
                 }
                 .buttonStyle(ControlButtonStyle())
-                .help("Full Screen (F)")
-                .accessibilityLabel("Full Screen")
+                .help(localized("Full Screen (F)"))
+                .accessibilityLabel(localized("Full Screen"))
             }
         }
         .font(BrandFonts.mono(ControlMetrics.fontSize))
@@ -95,15 +95,15 @@ public struct ControlsView: View {
             }
         }
         .buttonStyle(ControlButtonStyle())
-        .help(model.recordingStartedAt == nil ? "Record" : "Stop recording")
-        .accessibilityLabel(model.recordingStartedAt == nil ? "Record" : "Stop recording")
+        .help(model.recordingStartedAt == nil ? localized("Record") : localized("Stop recording"))
+        .accessibilityLabel(model.recordingStartedAt == nil ? localized("Record") : localized("Stop recording"))
     }
 
     private var modeMenu: some View {
         Button {
             model.isPickerOpen.toggle()
         } label: {
-            Text(model.activeMode?.shortTitle ?? "Auto")
+            Text(model.activeMode?.shortTitle ?? localized("Auto"))
         }
         .buttonStyle(ControlButtonStyle())
         #if os(iOS)
@@ -122,8 +122,8 @@ public struct ControlsView: View {
                 ModePicker(model: model) { model.isPickerOpen = false }
             }
         #endif
-        .help("Resolution and frame rate")
-        .accessibilityLabel("Resolution and frame rate")
+        .help(localized("Resolution and frame rate"))
+        .accessibilityLabel(localized("Resolution and frame rate"))
     }
 
     private var deviceMenu: some View {
@@ -136,8 +136,8 @@ public struct ControlsView: View {
         .buttonStyle(ControlButtonStyle())
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Capture device")
-        .accessibilityLabel("Capture device")
+        .help(localized("Capture device"))
+        .accessibilityLabel(localized("Capture device"))
     }
 }
 
@@ -237,7 +237,7 @@ private struct VolumeTrack: View {
         .onHover { isHovered = $0 }
         .animation(.snappy(duration: 0.18), value: isActive)
         .accessibilityElement()
-        .accessibilityLabel("Volume")
+        .accessibilityLabel(localized("Volume"))
         .accessibilityValue("\(percent)%")
         .accessibilityAdjustableAction { direction in
             switch direction {

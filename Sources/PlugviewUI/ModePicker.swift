@@ -11,11 +11,12 @@ struct ModePicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("RESOLUTION")
+            Text(localized("RESOLUTION"))
                 .font(BrandFonts.mono(10, .medium)).tracking(1.6).foregroundStyle(Palette.muted)
                 .padding(.horizontal, 8).padding(.bottom, 4)
             ModeRow(
-                title: "Automatic", detail: model.modeChoice == nil ? model.activeMode.map(\.title) : "The smoothest mode the card offers",
+                title: localized("Automatic"),
+                detail: model.modeChoice == nil ? model.activeMode.map(\.title) : localized("The smoothest mode the card offers"),
                 badge: nil, isSelected: model.modeChoice == nil
             ) { pick(nil) }
             Divider().overlay(Palette.line).padding(.vertical, 4)
@@ -27,7 +28,7 @@ struct ModePicker: View {
                     HStack(spacing: 6) {
                         Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
                             .rotationEffect(.degrees(isShowingOtherSizes ? 90 : 0))
-                        Text("Other sizes (\(otherModes.count))")
+                        Text(localized("Other sizes (\(otherModes.count))"))
                         Spacer()
                     }
                     .font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
@@ -42,8 +43,8 @@ struct ModePicker: View {
                 Divider().overlay(Palette.line).padding(.vertical, 4)
                 Toggle(isOn: Binding(get: { model.expandsLimitedRange }, set: { model.setExpandsLimitedRange($0) })) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Full-range colors").font(BrandFonts.sans(13, .semibold))
-                        Text("Turn on if blacks look gray and colors washed out").font(BrandFonts.mono(10)).foregroundStyle(Palette.muted)
+                        Text(localized("Full-range colors")).font(BrandFonts.sans(13, .semibold))
+                        Text(localized("Turn on if blacks look gray and colors washed out")).font(BrandFonts.mono(10)).foregroundStyle(Palette.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }

@@ -129,7 +129,8 @@ public final class SignalMonitor {
             controls.signalNotice = .blackPicture
         case .noGameSound:
             // The picture is fine, so a toast rather than a panel over it; the panel is one click away.
-            controls.toast = Toast(symbol: "speaker.slash", message: "No game sound", actionTitle: "Help", isWarning: true) { [weak controls] in
+            controls.toast = Toast(symbol: "speaker.slash", message: localized("No game sound"), actionTitle: localized("Help"), isWarning: true) {
+                [weak controls] in
                 controls?.signalNotice = .noGameSound
             }
         }

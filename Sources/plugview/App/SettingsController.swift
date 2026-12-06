@@ -46,7 +46,7 @@ final class SettingsController {
         let status = SMAppService.mainApp.status
         model.launchesAtLogin = status == .enabled || status == .requiresApproval
         model.launchAtLoginNote =
-            status == .requiresApproval ? "Allow plugview in System Settings › General › Login Items." : nil
+            status == .requiresApproval ? localized("Allow plugview in System Settings › General › Login Items.") : nil
     }
 
     private func setLaunchesAtLogin(_ isOn: Bool) {
@@ -55,7 +55,7 @@ final class SettingsController {
             refreshLoginItem()
         } catch {
             refreshLoginItem()
-            model.launchAtLoginNote = "macOS refused: \(error.localizedDescription)"
+            model.launchAtLoginNote = localized("macOS refused: \(error.localizedDescription)")
         }
     }
 

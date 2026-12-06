@@ -24,9 +24,11 @@ struct PlayerView: View {
                     .onTapGesture { tapPicture() }
                     .gesture(MagnifyGesture().onEnded { value in setFilling(value.magnification > 1) })
                     .accessibilityElement()
-                    .accessibilityLabel("Picture from the capture card")
-                    .accessibilityHint("Tap to show the controls")
-                    .accessibilityAction(named: model.options.isFilling ? "Fit picture" : "Fill screen") { setFilling(!model.options.isFilling) }
+                    .accessibilityLabel(localized("Picture from the capture card"))
+                    .accessibilityHint(localized("Tap to show the controls"))
+                    .accessibilityAction(named: model.options.isFilling ? localized("Fit picture") : localized("Fill screen")) {
+                        setFilling(!model.options.isFilling)
+                    }
                 SignalNoticeView(model: model.controls)
                 overlay
                 keyCommands
@@ -106,17 +108,19 @@ struct PlayerView: View {
     private var keyCommands: some View {
         let controls = model.controls
         return ZStack {
-            Button("Mute") { controls.toggleMute() }.keyboardShortcut("m", modifiers: [])
-            Button("Screenshot") { controls.takeScreenshot() }.keyboardShortcut("s", modifiers: [])
-            Button("Fill") { setFilling(!model.options.isFilling) }.keyboardShortcut("f", modifiers: [])
-            Button("Resolution") {
+            Button(localized("Mute")) { controls.toggleMute() }.keyboardShortcut("m", modifiers: [])
+            Button(localized("Screenshot")) { controls.takeScreenshot() }.keyboardShortcut("s", modifiers: [])
+            Button(localized("Fill")) { setFilling(!model.options.isFilling) }.keyboardShortcut("f", modifiers: [])
+            Button(localized("Resolution")) {
                 showControls()
                 controls.isPickerOpen.toggle()
             }
             .keyboardShortcut("r", modifiers: [])
-            Button("Louder") { controls.setVolume(min(100, controls.volumePercent + Tuning.volumeStepPercent)) }.keyboardShortcut(.upArrow, modifiers: [])
-            Button("Quieter") { controls.setVolume(max(0, controls.volumePercent - Tuning.volumeStepPercent)) }.keyboardShortcut(.downArrow, modifiers: [])
-            Button("Settings") { controls.openSettings?() }.keyboardShortcut(",", modifiers: .command)
+            Button(localized("Louder")) { controls.setVolume(min(100, controls.volumePercent + Tuning.volumeStepPercent)) }.keyboardShortcut(
+                .upArrow, modifiers: [])
+            Button(localized("Quieter")) { controls.setVolume(max(0, controls.volumePercent - Tuning.volumeStepPercent)) }.keyboardShortcut(
+                .downArrow, modifiers: [])
+            Button(localized("Settings")) { controls.openSettings?() }.keyboardShortcut(",", modifiers: .command)
         }
         .opacity(0)
         .allowsHitTesting(false)

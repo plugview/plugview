@@ -21,7 +21,7 @@ The source is the brand kit (`plugview-design/`); the numbers every platform dra
 | Menu bar / tray icon: empty, signal, playing | ✓ | ◐ drawn from `brand.json`, light and dark taskbar (not run) | ✓ drawn from `brand.json` (bone on every panel) |
 | Lowercase `plugview`, no emojis, words or line icons only | ✓ | ✓ (text so far) | ✓ (text so far) |
 | Control icons from the platform's own set | ✓ SF Symbols | ◐ Segoe Fluent Icons, MDL2 on Windows 10 (not run) | ✓ Adwaita symbolic |
-| English and Spanish | ✗ 5.3 | ✗ 5.3 | ✗ 5.3 |
+| English and Spanish (the console checklists word for word from `spec/README.md`, "Español") | ✓ Mac and iPad | ✗ adopt the Spanish text | ✗ adopt the Spanish text |
 
 ## Playing
 

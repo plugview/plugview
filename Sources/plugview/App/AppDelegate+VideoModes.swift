@@ -47,12 +47,12 @@ extension AppDelegate {
                 let url = try await capture.saveScreenshot(expandsLimitedRange: expandsLimitedRange)
                 NSSound(named: "Grab")?.play()
                 print("Screenshot saved to \(url.path)")
-                controls.toast = Toast(symbol: "camera", message: "Screenshot saved", actionTitle: "Show") {
+                controls.toast = Toast(symbol: "camera", message: localized("Screenshot saved"), actionTitle: localized("Show")) {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 }
             } catch {
                 printError("screenshot failed: \(error)")
-                controls.toast = Toast(symbol: "exclamationmark.triangle", message: "Could not save the screenshot", isWarning: true)
+                controls.toast = Toast(symbol: "exclamationmark.triangle", message: localized("Could not save the screenshot"), isWarning: true)
             }
         }
     }
@@ -81,6 +81,6 @@ extension AppDelegate {
             options.isAudioEnabled && isAudioPermitted
             && selectAudioDevice(from: DeviceCatalog.audioDevices(), for: video, matching: options.audioQuery) != nil
         let mode = DeviceCatalog.mode(ofVideoDevice: video.uniqueID, choice: modeChoice(for: video)).map { "\(ModeChoice($0).title) · " }
-        return (mode ?? "") + (hasAudio ? "audio on" : "no audio")
+        return (mode ?? "") + (hasAudio ? localized("audio on") : localized("no audio"))
     }
 }

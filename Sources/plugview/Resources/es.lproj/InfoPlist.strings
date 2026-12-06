@@ -1,0 +1,3 @@
+/* The camera and microphone prompts in Spanish; plugview.app only (the bare command's prompts name the terminal). */
+"NSCameraUsageDescription" = "plugview muestra el video en vivo de tu capturadora.";
+"NSMicrophoneUsageDescription" = "plugview reproduce el sonido de tu capturadora.";

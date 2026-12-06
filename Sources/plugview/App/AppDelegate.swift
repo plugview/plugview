@@ -329,18 +329,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let mode = activeCapture.mode
         let audioSummary = activeCapture.audioName.map { "audio from \($0)" } ?? "no audio"
         print("Showing \(activeCapture.videoName) · \(mode.summary), \(audioSummary)")
-        menuBar.playingDetails = "\(mode.summary) · \(audioSummary)"
+        // The terminal line above stays English; the window and the menu bar panel speak the user's language.
+        let details = "\(mode.summary) · \(activeCapture.audioName.map { localized("audio from \($0)") } ?? localized("no audio"))"
+        menuBar.playingDetails = details
         if launchMode == .app && isFreshStart { controls.toast = Toast(icon: .signal, message: "\(activeCapture.videoName) · \(mode.summary)") }
         warnAboutMissingSoundOnce()
         windowController.showLiveVideo(
-            deviceName: activeCapture.videoName, details: "\(mode.summary) · \(audioSummary)", width: mode.width, height: mode.height)
+            deviceName: activeCapture.videoName, details: details, width: mode.width, height: mode.height)
     }
 
     /// The app plays silently when microphone access is off; say so once, with the way to turn it on.
     private func warnAboutMissingSoundOnce() {
         guard launchMode == .app, options.isAudioEnabled, !isAudioPermitted, !hasWarnedAboutSound else { return }
         hasWarnedAboutSound = true
-        controls.toast = Toast(symbol: "speaker.slash", message: "No sound: microphone access is off", actionTitle: "Open Settings", isWarning: true) {
+        controls.toast = Toast(
+            symbol: "speaker.slash", message: localized("No sound: microphone access is off"), actionTitle: localized("Open System Settings"), isWarning: true
+        ) {
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") { NSWorkspace.shared.open(url) }
         }
     }
