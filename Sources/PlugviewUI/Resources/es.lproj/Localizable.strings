@@ -249,3 +249,6 @@
 "Volume Up" = "Subir volumen";
 "Volume Down" = "Bajar volumen";
 "Resolution…" = "Resolución…";
+
+"plugview closed unexpectedly after %@" = "plugview se cerró inesperadamente después de %@";
+"Details" = "Detalles";

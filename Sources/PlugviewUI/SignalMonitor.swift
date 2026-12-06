@@ -9,8 +9,8 @@ import PlugviewCore
 /// Terminal launches never run it, so the command behaves exactly as v0.1. The iPad app runs it on every start.
 @MainActor
 public final class SignalMonitor {
-    /// Reopens the playing card in place; the monitor keeps watching and counting its tries.
-    public var reopen: () async -> Void = {}
+    /// Reopens the playing card in place, with the try's number (from 1); the monitor keeps watching and counting.
+    public var reopen: (Int) async -> Void = { _ in }
     /// True while the app is starting a card itself (a mode or device change): no sample is expected then.
     public var isStarting: () -> Bool = { false }
 
@@ -98,7 +98,7 @@ public final class SignalMonitor {
             guard watch.shouldReopen else { return }
             reopenAttempts += 1
             isReopening = true
-            await reopen()
+            await reopen(reopenAttempts)
             return
         }
 

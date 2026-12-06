@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let launcher = LauncherModel()
     let controls = ControlsModel()
     let capture = CaptureSession()
+    let diagnostics: Diagnostics
     let settings = AppSettings()
     let menuBar = MenuBarModel(version: plugviewVersion)
     lazy var settingsController = SettingsController(model: menuBar, settings: settings)
@@ -55,6 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.launchMode = launchMode
         launcher.waitingTarget = options.videoQuery.map { "'\($0)'" } ?? "a capture device"
         volumePercent = options.volumePercent
+        diagnostics = Diagnostics(launchMode: launchMode)
         super.init()
         controls.volumePercent = volumePercent
         controls.setVolume = { [weak self] percent in self?.perform(.setVolume(percent: percent)) }
@@ -65,13 +67,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controls.setExpandsLimitedRange = { [weak self] isOn in self?.setExpandsLimitedRange(isOn) }
         controls.takeScreenshot = { [weak self] in self?.perform(.takeScreenshot) }
         menuBar.openWindow = { [weak self] in self?.openWindow(isPlaying: true) }
-        signalMonitor.reopen = { [weak self] in await self?.reopenPlayingCard() }
+        signalMonitor.reopen = { [weak self] attempt in await self?.reopenPlayingCard(attempt: attempt) }
         signalMonitor.isStarting = { [weak self] in self?.isAttaching ?? false }
         menuBar.quit = { NSApp.terminate(nil) }
         if launchMode == .app { setUpCaptureTools() }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if let uncleanExit = diagnostics.begin() { showUncleanExitNotice(uncleanExit) }
         // Before the window exists, so it opens with the frame saved under the old bundle id.
         let defaults = UserDefaults.standard
         LegacyDefaults.migrate(from: defaults.persistentDomain(forName: LegacyDefaults.domainName), into: defaults)
@@ -119,6 +122,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         capture.stop()
         endDisplayActivity()
+        diagnostics.end()
+    }
+
+    /// The previous app run crashed, hung, or was force quit: say when, and where the evidence is.
+    private func showUncleanExitNotice(_ uncleanExit: UncleanExit) {
+        let time = uncleanExit.lastSeen.formatted(date: .abbreviated, time: .shortened)
+        controls.toast = Toast(
+            symbol: "exclamationmark.triangle", message: localized("plugview closed unexpectedly after \(time)"), actionTitle: localized("Details"),
+            isWarning: true
+        ) {
+            NSWorkspace.shared.open(Diagnostics.directory)
+        }
     }
 
     // MARK: - Permissions
@@ -243,6 +258,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let audio = await selectAudio(for: video)
         var isFreshStart = true
         if case .playing = launcher.state { isFreshStart = false }
+        diagnostics.record("starting \(video.name)")
         do {
             // A terminal launch never records or keeps a replay, so its session is exactly as in v0.1.
             let allowsRecording = launchMode == .app && settings.allowsRecording
@@ -255,6 +271,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             isReplayAttached = keepsReplay
             attachedDeviceIDs = Set([video.uniqueID, audio?.uniqueID].compactMap { $0 })
             hasReportedWaiting = false
+            diagnostics.record("started \(activeCapture.videoName) · \(activeCapture.mode.summary), audio \(activeCapture.audioName ?? "none")")
+            // Unplugged while it started: the disconnect was ignored then (nothing attached yet), so do it now, or the
+            // window would keep "playing" a card that is gone and a replug would never restart it.
+            guard DeviceCatalog.isConnected(uniqueID: video.uniqueID) else {
+                detach(reason: "Capture device disconnected. Waiting for it to come back…")
+                Task { await attachIfPossible() }
+                return
+            }
             // The window was closed while the device started: give the card back right away.
             if launchMode == .app && !menuBar.isWindowOpen {
                 detach(reason: "Window closed; plugview stays in the menu bar.")
@@ -267,14 +291,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if launchMode == .app { captureToolsDidStart(activeCapture) }
             if launchMode == .app { signalMonitor.didStart(deviceName: activeCapture.videoName, hasAudio: activeCapture.audioName != nil) }
         } catch {
+            diagnostics.recordError("start failed for \(video.name): \(error)")
             printError("\(error)")
             send(.playbackFailed(CaptureFailure(deviceName: video.name, reason: "\(error)")))
         }
     }
 
     /// The signal watch's reopen: starts the playing card again in place, as a mode change does.
-    private func reopenPlayingCard() async {
+    private func reopenPlayingCard(attempt: Int) async {
         guard case .playing(let video) = launcher.state, !isAttaching else { return }
+        diagnostics.record("no signal from \(video.name); reopen attempt \(attempt)")
         print("No signal from \(video.name). Reopening…")
         await attach(video)
     }
@@ -313,6 +339,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !attachedDeviceIDs.isEmpty else { return }
         attachedDeviceIDs = []
         capture.stop()
+        diagnostics.record("stopped: \(reason)")
         print(reason)
         send(.playbackStopped)
     }
@@ -332,7 +359,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The terminal line above stays English; the window and the menu bar panel speak the user's language.
         let details = "\(mode.summary) · \(activeCapture.audioName.map { localized("audio from \($0)") } ?? localized("no audio"))"
         menuBar.playingDetails = details
-        if launchMode == .app && isFreshStart { controls.toast = Toast(icon: .signal, message: "\(activeCapture.videoName) · \(mode.summary)") }
+        // A warning showing (e.g. the unclean-exit notice at launch) is not replaced by the greeting.
+        if launchMode == .app && isFreshStart && controls.toast?.isWarning != true {
+            controls.toast = Toast(icon: .signal, message: "\(activeCapture.videoName) · \(mode.summary)")
+        }
         warnAboutMissingSoundOnce()
         windowController.showLiveVideo(
             deviceName: activeCapture.videoName, details: details, width: mode.width, height: mode.height)
@@ -352,7 +382,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - State
 
     private func send(_ event: LauncherEvent) {
-        launcher.state = nextLauncherState(after: launcher.state, on: event)
+        let previousState = launcher.state
+        launcher.state = nextLauncherState(after: previousState, on: event)
+        if launcher.state != previousState { diagnostics.record("state \(launcher.state)") }
         menuBarController?.update(for: launcher.state)
         if case .playing = launcher.state { return }
         signalMonitor.stop()
@@ -363,16 +395,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func observeDeviceChanges() {
         let center = NotificationCenter.default
         notificationObservers = [
-            center.addObserver(forName: AVCaptureDevice.wasConnectedNotification, object: nil, queue: .main) { [weak self] _ in
+            center.addObserver(forName: AVCaptureDevice.wasConnectedNotification, object: nil, queue: .main) { [weak self] notification in
+                let device = Self.describe(notification.object)
                 MainActor.assumeIsolated {
                     guard let self else { return }
+                    self.diagnostics.record("connected \(device)")
                     Task { await self.attachIfPossible(isPlugIn: true) }
                 }
             },
             center.addObserver(forName: AVCaptureDevice.wasDisconnectedNotification, object: nil, queue: .main) { [weak self] notification in
                 let deviceID = (notification.object as? AVCaptureDevice)?.uniqueID
+                let device = Self.describe(notification.object)
                 MainActor.assumeIsolated {
                     guard let self else { return }
+                    self.diagnostics.record("disconnected \(device)")
                     if let deviceID, self.attachedDeviceIDs.contains(deviceID) {
                         self.detach(reason: "Capture device disconnected. Waiting for it to come back…")
                     }
@@ -385,13 +421,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let message = (notification.userInfo?[AVCaptureSessionErrorKey] as? NSError)?.localizedDescription ?? "unknown error"
                 MainActor.assumeIsolated {
                     // An unplugged card's session reports errors after it was already detached; nothing to restart.
-                    guard let self, !self.attachedDeviceIDs.isEmpty else { return }
+                    guard let self else { return }
+                    self.diagnostics.recordError("session runtime error: \(message)")
+                    guard !self.attachedDeviceIDs.isEmpty else { return }
                     printError("capture stopped: \(message). Restarting…")
                     self.detach(reason: "Capture stopped. Restarting…")
                     Task { await self.attachIfPossible() }
                 }
             },
         ]
+    }
+
+    /// "UGREEN 25773 (video)" for the log; the notification's object is the device.
+    nonisolated private static func describe(_ object: Any?) -> String {
+        guard let device = object as? AVCaptureDevice else { return "unknown device" }
+        return "\(device.localizedName) (\(device.hasMediaType(.video) ? "video" : "audio"))"
     }
 
     // MARK: - Commands

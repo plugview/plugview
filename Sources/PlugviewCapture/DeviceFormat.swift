@@ -8,6 +8,8 @@ extension AVCaptureDevice {
     /// device default (20 fps on MS2130 cards) unless the device stays locked until the session runs.
     /// The caller must call `unlockForConfiguration()` once the session is running.
     public func lockFormat(choice: ModeChoice? = nil) throws(CaptureError) -> VideoMode {
+        // Read once: an unplugging card's list can shrink between two reads, and the index would then be out of range.
+        let formats = formats
         let modes = formats.map(VideoMode.init(format:))
         guard let index = modeIndex(in: modes, choice: choice) else { throw .noVideoFormats(name: localizedName) }
 

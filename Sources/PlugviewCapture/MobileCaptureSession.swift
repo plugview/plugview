@@ -115,7 +115,8 @@
         private func startOnQueue(
             videoID: String, mode choice: ModeChoice?, withAudio: Bool, volume: Float, allowsRecording: Bool, keepsReplay: Bool
         ) throws -> ActiveCapture {
-            guard let device = AVCaptureDevice(uniqueID: videoID) else { throw CaptureError.deviceUnavailable(id: videoID) }
+            // A device object can outlive its unplug; configuring one that is gone raises Objective-C exceptions.
+            guard let device = AVCaptureDevice(uniqueID: videoID), device.isConnected else { throw CaptureError.deviceUnavailable(id: videoID) }
 
             session.beginConfiguration()
             removeInputsAndOutputs()
@@ -143,7 +144,8 @@
             session.startRunning()
             device.unlockForConfiguration()
 
-            let running = VideoMode(width: mode.width, height: mode.height, maxFrameRate: device.activeFrameRate, encoding: mode.encoding)
+            let frameRate = runningFrameRate(readBack: device.activeFrameRate, requested: mode.maxFrameRate)
+            let running = VideoMode(width: mode.width, height: mode.height, maxFrameRate: frameRate, encoding: mode.encoding)
             captureLog.notice("playing \(device.localizedName, privacy: .public) at \(running.summary, privacy: .public)")
             return ActiveCapture(videoName: device.localizedName, audioName: audioName, mode: running)
         }

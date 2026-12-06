@@ -30,6 +30,15 @@ public struct VideoMode: Equatable, Sendable {
     public var summary: String { "\(width)×\(height) @ \(Int(maxFrameRate.rounded())) fps" }
 }
 
+/// The frame rate to report for a running mode: the one read back from the device, or `requested` when the read-back
+/// is not a usable number.
+///
+/// A card unplugged while it starts reads back a zero or invalid frame duration, so `1 / duration` is infinite or NaN,
+/// and `summary` would then crash converting it to `Int`.
+public func runningFrameRate(readBack: Double, requested: Double) -> Double {
+    readBack.isFinite && readBack > 0 ? readBack : requested
+}
+
 /// Returns the index of the best mode for live play.
 ///
 /// Ranks smooth frame rate first, then resolution, then frame rate, then the encoding with the least work per frame.

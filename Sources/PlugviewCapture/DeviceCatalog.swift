@@ -24,6 +24,11 @@ public enum DeviceCatalog {
         AVCaptureDevice(uniqueID: uniqueID)?.formats.map(VideoMode.init(format:)) ?? []
     }
 
+    /// Whether a device is still plugged in; `false` once it is gone.
+    public static func isConnected(uniqueID: String) -> Bool {
+        AVCaptureDevice(uniqueID: uniqueID)?.isConnected ?? false
+    }
+
     public static func printDevices() {
         printSection("Video devices", videoDevices(), showsModes: true)
         print("")

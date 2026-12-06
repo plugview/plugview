@@ -117,14 +117,18 @@
         private func startOnQueue(
             videoID: String, mode: ModeChoice?, audioID: String?, volume: Float, allowsRecording: Bool, keepsReplay: Bool
         ) throws -> ActiveCapture {
-            guard let videoDevice = AVCaptureDevice(uniqueID: videoID) else { throw CaptureError.deviceUnavailable(id: videoID) }
+            // A device object can outlive its unplug; configuring one that is gone raises Objective-C exceptions.
+            guard let videoDevice = AVCaptureDevice(uniqueID: videoID), videoDevice.isConnected else {
+                throw CaptureError.deviceUnavailable(id: videoID)
+            }
             let (requested, audioName) = try configure(
                 video: videoDevice, mode: mode, audioID: audioID, volume: volume, allowsRecording: allowsRecording, keepsReplay: keepsReplay)
             // The device is still locked from lockFormat(), which keeps the chosen frame rate through startRunning().
             session.startRunning()
             defer { videoDevice.unlockForConfiguration() }
 
-            let running = VideoMode(width: requested.width, height: requested.height, maxFrameRate: videoDevice.activeFrameRate, encoding: requested.encoding)
+            let frameRate = runningFrameRate(readBack: videoDevice.activeFrameRate, requested: requested.maxFrameRate)
+            let running = VideoMode(width: requested.width, height: requested.height, maxFrameRate: frameRate, encoding: requested.encoding)
             return ActiveCapture(videoName: videoDevice.localizedName, audioName: audioName, mode: running)
         }
 
@@ -156,7 +160,9 @@
         }
 
         private func attachAudio(deviceID: String, volume: Float) throws -> String {
-            guard let audioDevice = AVCaptureDevice(uniqueID: deviceID) else { throw CaptureError.deviceUnavailable(id: deviceID) }
+            guard let audioDevice = AVCaptureDevice(uniqueID: deviceID), audioDevice.isConnected else {
+                throw CaptureError.deviceUnavailable(id: deviceID)
+            }
             try addInput(for: audioDevice)
 
             guard session.canAddOutput(audioOutput) else { throw CaptureError.cannotAdd(name: "audio output") }

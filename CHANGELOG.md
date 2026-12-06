@@ -13,6 +13,16 @@ All notable changes to plugview are listed here. The format follows
   Pictures\plugview, the No signal watch with the console checklists, a tray icon that opens plugview when a card is
   plugged in and can start it at login, Narrator and keyboard support. `plugview-app.exe` is the app; `plugview.exe`
   stays the command and opens the same window.
+- Local crash evidence for the Mac app (see `docs/DIAGNOSTICS.md`): state changes in the unified log
+  (`app.plugview.plugview`), a notice on the next launch when the previous run did not quit normally, and MetricKit
+  crash and hang reports saved to `~/Library/Logs/plugview`. Nothing is sent anywhere.
+
+### Fixed
+
+- Unplugging the card while it started could leave the window "playing" a card that was gone, and a terminal run
+  never restarted it on replug. It now goes back to waiting.
+- Possible crashes when the card disappears mid-start: reading back an invalid frame rate, its format list changing
+  between two reads, and configuring a device that is already gone.
 
 ## [0.4.4] - 2026-10-03
 

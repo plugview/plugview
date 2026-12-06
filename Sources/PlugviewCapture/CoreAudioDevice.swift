@@ -34,7 +34,10 @@
         @discardableResult
         static func requestIOBufferFrames(_ frames: UInt32, on device: AudioObjectID) throws(CoreAudioError) -> UInt32 {
             let range = try read(kAudioDevicePropertyBufferFrameSizeRange, of: device, initial: AudioValueRange())
-            var clampedFrames = UInt32(min(range.mMaximum, max(range.mMinimum, Double(frames))))
+            // UInt32(exactly:) instead of UInt32(_:), which traps on the NaN or negative range a vanishing device can report.
+            guard var clampedFrames = UInt32(exactly: min(range.mMaximum, max(range.mMinimum, Double(frames))).rounded()) else {
+                throw CoreAudioError(operation: "reading the audio buffer size range", status: kAudioHardwareBadPropertySizeError)
+            }
             var address = address(kAudioDevicePropertyBufferFrameSize)
             let status = AudioObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<UInt32>.size), &clampedFrames)
             guard status == noErr else { throw CoreAudioError(operation: "setting the audio buffer size", status: status) }

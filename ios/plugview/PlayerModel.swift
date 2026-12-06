@@ -190,9 +190,9 @@ final class PlayerModel {
     }
 
     /// The signal watch's reopen: starts the playing card again in place, as a mode change does.
-    private func reopenPlayingCard() async {
+    private func reopenPlayingCard(attempt: Int) async {
         guard case .playing(let device) = launcher.state, !isAttaching else { return }
-        appLog.notice("no signal from \(device.name, privacy: .public), reopening")
+        appLog.notice("no signal from \(device.name, privacy: .public), reopen attempt \(attempt)")
         await attach(device)
     }
 
@@ -212,7 +212,7 @@ final class PlayerModel {
         controls.toggleRecording = { [weak self] in self?.toggleRecording() }
         controls.showReplay = { [weak self] in self?.showReplay() }
         launcher.retry = { [weak self] in self?.refreshDevices() }
-        signalMonitor.reopen = { [weak self] in await self?.reopenPlayingCard() }
+        signalMonitor.reopen = { [weak self] attempt in await self?.reopenPlayingCard(attempt: attempt) }
         signalMonitor.isStarting = { [weak self] in self.map { $0.isAttaching || $0.isInterrupted } ?? false }
     }
 
