@@ -22,22 +22,6 @@ internal sealed partial class AppController
     private static readonly TimeSpan SignalTick = TimeSpan.FromMilliseconds(500);
     private const float SoundLevelDecibels = -60;
 
-    private static readonly string[] PictureHelp =
-    [
-        "PlayStation 5: Settings › System › HDMI › turn off Enable HDCP. PlayStation 4: Settings › System › turn off Enable HDCP.",
-        "Set the console to 1080p, and turn off 120 Hz and VRR output.",
-        "Nintendo Switch: it must sit in its dock. Switch Lite has no video output.",
-        "Unplug the HDMI cable from the card and plug it back in.",
-    ];
-
-    private static readonly string[] SoundHelp =
-    [
-        "PlayStation 5: Settings › Sound › Audio Output › Audio Format (Priority) › Linear PCM.",
-        "Xbox: Settings › General › Volume & audio output › HDMI audio › Stereo uncompressed.",
-        "Nintendo Switch 2: set TV sound to Stereo.",
-        "Unplug headphones from the controller or the console: game sound then goes back to HDMI.",
-    ];
-
     private int signalGeneration;
     private DeviceInfo? signalDevice;
     private bool signalHasAudio;
@@ -128,7 +112,7 @@ internal sealed partial class AppController
         var watch = SignalWatcher.Watch(now - lastFrameAt, reopenAttempts);
         if (watch.ShowsNoSignal)
         {
-            SetNotice(new SignalNotice.NoSignal(signalDevice?.Name ?? "The card", watch.ShowsSignalHelp));
+            SetNotice(new SignalNotice.NoSignal(signalDevice?.Name ?? Strings.Text("The card"), watch.ShowsSignalHelp));
             if (watch.ShouldReopen && signalDevice is { } device)
             {
                 reopenAttempts++;
@@ -196,7 +180,7 @@ internal sealed partial class AppController
                 break;
             case SignalHint.NoGameSound:
                 // The picture is fine, so a toast rather than a panel over it; the panel is one click away.
-                ShowToast(Glyphs.Mute, "No game sound", isWarning: true, "Help", () => SetNotice(new SignalNotice.NoGameSound()));
+                ShowToast(Glyphs.Mute, Strings.Text("No game sound"), isWarning: true, Strings.Text("Help"), () => SetNotice(new SignalNotice.NoGameSound()));
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(hint), hint, "Unhandled signal hint");
@@ -215,9 +199,9 @@ internal sealed partial class AppController
 
     private static string NoticeTitle(SignalNotice shown) => shown switch
     {
-        SignalNotice.NoSignal => "NO SIGNAL",
-        SignalNotice.BlackPicture => "BLACK PICTURE",
-        SignalNotice.NoGameSound => "NO GAME SOUND",
+        SignalNotice.NoSignal => Strings.Text("NO SIGNAL"),
+        SignalNotice.BlackPicture => Strings.Text("BLACK PICTURE"),
+        SignalNotice.NoGameSound => Strings.Text("NO GAME SOUND"),
         _ => throw new ArgumentOutOfRangeException(nameof(shown), shown, "Unhandled notice"),
     };
 
@@ -227,11 +211,12 @@ internal sealed partial class AppController
         if (notice is not { } shown) return false;
         var (message, checklist, closes) = shown switch
         {
-            SignalNotice.NoSignal noSignal => ($"{noSignal.DeviceName} stopped sending a picture. Reconnecting…", noSignal.ShowsHelp ? PictureHelp : [], false),
-            SignalNotice.BlackPicture => ("The card sends a black picture. Usually the console's HDCP protection:", PictureHelp, true),
-            SignalNotice.NoGameSound => ("The card sends silence. The console may be sending surround or Dolby sound:", SoundHelp, true),
+            SignalNotice.NoSignal noSignal => (Strings.Format("{0} stopped sending a picture. Reconnecting…", noSignal.DeviceName), noSignal.ShowsHelp ? SignalHelp.Picture : [], false),
+            SignalNotice.BlackPicture => (Strings.Text("The card sends a black picture. Usually the console's HDCP protection:"), SignalHelp.Picture, true),
+            SignalNotice.NoGameSound => (Strings.Text("The card sends silence. The console may be sending surround or Dolby sound:"), SignalHelp.Sound, true),
             _ => throw new InvalidOperationException($"Unhandled notice {shown}"),
         };
+        checklist = [.. checklist.Select(Strings.Text)];
         if (shown is SignalNotice.NoSignal) LauncherView.DrawBackground(canvas);
 
         const float padding = 22;
@@ -266,8 +251,8 @@ internal sealed partial class AppController
         }
         if (closes)
         {
-            var (closeWidth, _) = canvas.Measure("Close", new TextStyle(Typeface.Mono, 13, 500));
-            Widgets.BrandButton(canvas, frame, interaction, "notice-close", "Close", isPrimary: false, panel.Right - padding - ((closeWidth + 36) / 2), top + 12, () => SetNotice(null));
+            var (closeWidth, _) = canvas.Measure(Strings.Text("Close"), new TextStyle(Typeface.Mono, 13, 500));
+            Widgets.BrandButton(canvas, frame, interaction, "notice-close", Strings.Text("Close"), isPrimary: false, panel.Right - padding - ((closeWidth + 36) / 2), top + 12, () => SetNotice(null));
         }
         return true;
     }

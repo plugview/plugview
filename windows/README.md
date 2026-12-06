@@ -42,6 +42,12 @@ The last one opens the window: the launcher until a card plays, then the picture
 native executables (no .NET needed to run them): `dotnet publish src/Plugview.App -c Release -r win-x64` and the same
 for `src/Plugview.Cli` (or `win-arm64`). `scripts/icons.sh` regenerates the app and tray icons.
 
+The window speaks English or Spanish, following the Windows display language; the command's console output stays
+English. The text is a compiled-in table in `src/Plugview.Windows/Ui/Strings.cs` (the window has no XAML for `.resw`,
+and NativeAOT with invariant globalization rules out `.resx` satellite assemblies), worded as the Mac's
+`es.lproj/Localizable.strings`; a test fails when a string the window shows has no Spanish or a translation loses a
+`{0}` placeholder.
+
 What to check first (phase 6.2, and W1, W2 in `spec/hardware-test-plan.md`):
 
 1. `--list` shows the card once, marked `[usb]`, with its modes, and its audio input with the same `{…}` container.

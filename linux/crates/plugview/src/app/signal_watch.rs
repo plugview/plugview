@@ -11,6 +11,7 @@ use adw::prelude::*;
 use plugview_core::{LauncherState, SignalHint, is_black_frame, signal_hints, signal_watch};
 
 use super::App;
+use crate::strings::tr;
 use crate::ui::notice::{self, SignalNotice};
 
 const TICK: Duration = Duration::from_millis(500);
@@ -195,7 +196,7 @@ impl App {
                         app.set_notice(Some(SignalNotice::NoGameSound));
                     }
                 });
-                self.widgets.toasts.show("audio-volume-muted-symbolic", true, "No game sound", Some(("Help", help)));
+                self.widgets.toasts.show("audio-volume-muted-symbolic", true, tr("No game sound"), Some((tr("Help"), help)));
             }
         }
     }

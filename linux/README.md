@@ -74,6 +74,11 @@ cargo run --release -- --measure
 cargo run --release
 ```
 
+The window speaks English or Spanish, following `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` and `LANG` as gettext does
+(`LANG=es_MX.UTF-8 cargo run --release`); the command's output stays English. The text is a compiled-in table in
+`crates/plugview/src/strings.rs`, worded as the Mac's `es.lproj/Localizable.strings`; a test fails when a string the
+window shows has no Spanish or a translation loses a `{}` placeholder.
+
 Keys in the window: `F` or `F11` full screen, `Esc` leaves it, `M` mutes, `↑` `↓` volume, `S` screenshot,
 `Ctrl+0` actual size, `Ctrl+=` `Ctrl+-` zoom, `Ctrl+W` closes the window, `Q` quits. Add `--app` to run it as the
 app (tray, remembered choices).

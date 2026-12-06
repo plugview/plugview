@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use glib::prelude::*;
 
 use crate::app::{APP_MARKER, BACKGROUND_MARKER};
+use crate::strings::tr;
 
 const APP_ID: &str = "app.plugview.plugview";
 
@@ -47,7 +48,7 @@ fn write_autostart_entry(is_on: bool) -> Result<(), String> {
 fn request_background(is_on: bool) -> Result<(), String> {
     let connection = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).map_err(|error| error.to_string())?;
     let options = glib::VariantDict::new(None);
-    options.insert("reason", "Open plugview when a capture card is plugged in");
+    options.insert("reason", tr("Open plugview when a capture card is plugged in"));
     options.insert("autostart", is_on);
     options.insert("commandline", vec!["plugview".to_owned(), APP_MARKER.to_owned(), BACKGROUND_MARKER.to_owned()]);
     let parameters = ("", options.end()).to_variant();

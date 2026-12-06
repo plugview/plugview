@@ -47,8 +47,8 @@ internal sealed partial class AppController
         {
             LauncherState.Playing playing => ("playing", $"plugview · {playing.Device.Name}"),
             LauncherState.Ready ready => ("signal", $"plugview · {ready.Devices[0].Name}"),
-            LauncherState.Failed => ("empty", "plugview · could not start the card"),
-            _ => ("empty", "plugview · waiting for a card"),
+            LauncherState.Failed => ("empty", Strings.Text("plugview · could not start the card")),
+            _ => ("empty", Strings.Text("plugview · waiting for a card")),
         };
         var name = $"tray-{state}-{(TaskbarIsLight() ? "dark" : "light")}";
         if (name != trayIconName)
@@ -143,22 +143,22 @@ internal sealed partial class AppController
     {
         var status = state switch
         {
-            LauncherState.Playing playing => $"Playing {playing.Device.Name}",
-            LauncherState.Ready ready => $"Signal from {ready.Devices[0].Name}",
-            _ => "Waiting for a capture card",
+            LauncherState.Playing playing => Strings.Format("Playing {0}", playing.Device.Name),
+            LauncherState.Ready ready => Strings.Format("Signal from {0}", ready.Devices[0].Name),
+            _ => Strings.Text("Waiting for a capture card"),
         };
         var launchesAtLogin = LaunchesAtLogin();
         PopupMenu.Show(window.Handle,
         [
             new MenuItem(status, IsEnabled: false),
             MenuItem.Separator,
-            new MenuItem("Open plugview", OpenWindow),
+            new MenuItem(Strings.Text("Open plugview"), OpenWindow),
             MenuItem.Separator,
-            new MenuItem("Open when a card is plugged in", () => Toggle(() => settings.OpensOnPlugIn = !settings.OpensOnPlugIn), IsChecked: settings.OpensOnPlugIn),
-            new MenuItem("Stay in the tray when closed", () => Toggle(() => settings.KeepsRunningInTray = !settings.KeepsRunningInTray), IsChecked: settings.KeepsRunningInTray),
-            new MenuItem("Launch at login", () => _ = SetLaunchesAtLoginAsync(!launchesAtLogin), IsChecked: launchesAtLogin),
+            new MenuItem(Strings.Text("Open when a card is plugged in"), () => Toggle(() => settings.OpensOnPlugIn = !settings.OpensOnPlugIn), IsChecked: settings.OpensOnPlugIn),
+            new MenuItem(Strings.Text("Stay in the tray when closed"), () => Toggle(() => settings.KeepsRunningInTray = !settings.KeepsRunningInTray), IsChecked: settings.KeepsRunningInTray),
+            new MenuItem(Strings.Text("Launch at login"), () => _ = SetLaunchesAtLoginAsync(!launchesAtLogin), IsChecked: launchesAtLogin),
             MenuItem.Separator,
-            new MenuItem("Quit plugview", Quit),
+            new MenuItem(Strings.Text("Quit plugview"), Quit),
         ], x, y, opensUp: true);
     }
 
@@ -210,7 +210,7 @@ internal sealed partial class AppController
                 }
                 if (await task.RequestEnableAsync() is StartupTaskState.DisabledByUser or StartupTaskState.DisabledByPolicy)
                 {
-                    ShowToast(Glyphs.Warning, "Turn plugview on in Settings › Apps › Startup", isWarning: true, "Open", () => Permissions.OpenUri("ms-settings:startupapps"));
+                    ShowToast(Glyphs.Warning, Strings.Text("Turn plugview on in Settings › Apps › Startup"), isWarning: true, Strings.Text("Open"), () => Permissions.OpenUri("ms-settings:startupapps"));
                 }
                 return;
             }

@@ -2,7 +2,9 @@
 Type=Application
 Name=plugview
 GenericName=Capture Card Viewer
+GenericName[es]=Visor de capturadora
 Comment=Plug in a capture card and play your console on this screen
+Comment[es]=Conecta una capturadora y juega con tu consola en esta pantalla
 Exec=plugview --app
 Icon=app.plugview.plugview
 Terminal=false

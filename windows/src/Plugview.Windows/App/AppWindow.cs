@@ -315,9 +315,9 @@ internal sealed unsafe class AppWindow : IDisposable
 
     private (string Id, Box Box, char Glyph, string Name)[] CaptionButtons(float width) =>
     [
-        ("minimize", new Box(width - (3 * CaptionButtonWidth), 0, CaptionButtonWidth, CaptionHeight), Glyphs.Minimize, "Minimize"),
-        ("maximize", new Box(width - (2 * CaptionButtonWidth), 0, CaptionButtonWidth, CaptionHeight), IsMaximized ? Glyphs.Restore : Glyphs.Maximize, IsMaximized ? "Restore" : "Maximize"),
-        ("close", new Box(width - CaptionButtonWidth, 0, CaptionButtonWidth, CaptionHeight), Glyphs.Close, "Close"),
+        ("minimize", new Box(width - (3 * CaptionButtonWidth), 0, CaptionButtonWidth, CaptionHeight), Glyphs.Minimize, Strings.Text("Minimize")),
+        ("maximize", new Box(width - (2 * CaptionButtonWidth), 0, CaptionButtonWidth, CaptionHeight), IsMaximized ? Glyphs.Restore : Glyphs.Maximize, Strings.Text(IsMaximized ? "Restore" : "Maximize")),
+        ("close", new Box(width - CaptionButtonWidth, 0, CaptionButtonWidth, CaptionHeight), Glyphs.Close, Strings.Text("Close")),
     ];
 
     private void CaptionAction(string id)

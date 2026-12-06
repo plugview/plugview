@@ -97,7 +97,7 @@ internal static class Widgets
     {
         const float width = 340, height = 62;
         var box = new Box(centerX - (width / 2), top, width, height);
-        frame.Add(new UiElement(id, box, play is null ? UiRole.Text : UiRole.Button, play is null ? name : $"Play {name}", play));
+        frame.Add(new UiElement(id, box, play is null ? UiRole.Text : UiRole.Button, play is null ? name : Strings.Format("Play {0}", name), play));
         var isHovered = play is not null && interaction.IsHovered(id);
         canvas.FillRoundedRectangle(box, 10, isHovered ? Palette.Raised.WithAlpha(0.6f) : Palette.Raised);
         if (isHovered) canvas.FillRoundedRectangle(box, 10, Palette.Signal.WithAlpha(0.08f));

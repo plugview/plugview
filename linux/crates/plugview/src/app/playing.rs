@@ -10,6 +10,7 @@ use plugview_core::{DeviceInfo, LauncherState, ModeChoice, Tuning, pickable_mode
 use super::App;
 use crate::devices;
 use crate::pipeline::AudioPipeline;
+use crate::strings::tr;
 
 /// Ctrl+= and Ctrl+- grow and shrink the window by this much, as ⌘+ and ⌘- on the Mac.
 const ZOOM_STEP: f64 = 1.25;
@@ -180,11 +181,11 @@ impl App {
                 let show: Rc<dyn Fn()> = Rc::new(move || {
                     gtk::FileLauncher::new(Some(&gio::File::for_path(&path))).open_containing_folder(Some(&window), gio::Cancellable::NONE, |_| {});
                 });
-                self.widgets.toasts.show("camera-photo-symbolic", false, "Screenshot saved", Some(("Show", show)));
+                self.widgets.toasts.show("camera-photo-symbolic", false, tr("Screenshot saved"), Some((tr("Show"), show)));
             }
             Err(reason) => {
                 eprintln!("plugview: screenshot failed: {reason}");
-                self.widgets.toasts.show("dialog-warning-symbolic", true, "Could not save the screenshot", None);
+                self.widgets.toasts.show("dialog-warning-symbolic", true, tr("Could not save the screenshot"), None);
             }
         }
     }

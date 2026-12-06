@@ -7,6 +7,8 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use plugview_core::{DeviceInfo, ModeChoice};
 
+use crate::strings::tr;
+
 /// What the controls ask the app to do.
 pub struct ControlsActions {
     pub set_volume: Rc<dyn Fn(i64)>,
@@ -44,7 +46,7 @@ impl Controls {
         bar.add_css_class("glass");
         bar.add_css_class("controls-bar");
 
-        let mute = icon_button("audio-volume-high-symbolic", "Mute (M)");
+        let mute = icon_button("audio-volume-high-symbolic", tr("Mute (M)"));
         let toggle_mute = Rc::clone(&actions.toggle_mute);
         mute.connect_clicked(move |_| toggle_mute());
         bar.append(&mute);
@@ -52,7 +54,7 @@ impl Controls {
         let volume = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 100.0, 1.0);
         volume.set_draw_value(false);
         volume.set_valign(gtk::Align::Center);
-        volume.update_property(&[gtk::accessible::Property::Label("Volume")]);
+        volume.update_property(&[gtk::accessible::Property::Label(tr("Volume"))]);
         let set_volume = Rc::clone(&actions.set_volume);
         let updating = Rc::clone(&is_updating);
         volume.connect_value_changed(move |scale| {
@@ -68,25 +70,25 @@ impl Controls {
         percent.set_margin_end(8);
         bar.append(&percent);
 
-        let screenshot = icon_button("camera-photo-symbolic", "Screenshot (S)");
+        let screenshot = icon_button("camera-photo-symbolic", tr("Screenshot (S)"));
         let take_screenshot = Rc::clone(&actions.take_screenshot);
         screenshot.connect_clicked(move |_| take_screenshot());
         bar.append(&screenshot);
 
         let mode = gtk::MenuButton::new();
-        mode.set_label("Auto");
-        mode.set_tooltip_text(Some("Resolution and frame rate"));
+        mode.set_label(tr("Auto"));
+        mode.set_tooltip_text(Some(tr("Resolution and frame rate")));
         mode.set_direction(gtk::ArrowType::Up);
         bar.append(&mode);
 
         let device = gtk::MenuButton::new();
         device.set_icon_name("camera-video-symbolic");
-        device.set_tooltip_text(Some("Capture device"));
+        device.set_tooltip_text(Some(tr("Capture device")));
         device.set_direction(gtk::ArrowType::Up);
         device.set_visible(false);
         bar.append(&device);
 
-        let full_screen = icon_button("view-fullscreen-symbolic", "Full Screen (F)");
+        let full_screen = icon_button("view-fullscreen-symbolic", tr("Full Screen (F)"));
         let toggle_full_screen = Rc::clone(&actions.toggle_full_screen);
         full_screen.connect_clicked(move |_| toggle_full_screen());
         bar.append(&full_screen);
@@ -142,7 +144,7 @@ impl Controls {
             34..67 => "audio-volume-medium-symbolic",
             _ => "audio-volume-high-symbolic",
         });
-        self.mute.set_tooltip_text(Some(if effective == 0 { "Unmute (M)" } else { "Mute (M)" }));
+        self.mute.set_tooltip_text(Some(if effective == 0 { tr("Unmute (M)") } else { tr("Mute (M)") }));
     }
 
     pub fn show_full_screen(&self, is_full_screen: bool) {
@@ -151,7 +153,7 @@ impl Controls {
 
     /// The resolution button and its panel: Automatic, every pickable mode, then Full-range colors.
     pub fn show_modes(&self, modes: &[ModeChoice], active: Option<ModeChoice>, choice: Option<ModeChoice>, expands_limited_range: bool) {
-        self.mode.set_label(&active.map_or_else(|| "Auto".to_owned(), |mode| format!("{}p{}", mode.height, mode.frame_rate)));
+        self.mode.set_label(&active.map_or_else(|| tr("Auto").to_owned(), |mode| format!("{}p{}", mode.height, mode.frame_rate)));
         let list = gtk::Box::new(gtk::Orientation::Vertical, 2);
         list.set_margin_top(6);
         list.set_margin_bottom(6);
@@ -160,7 +162,7 @@ impl Controls {
         let popover = gtk::Popover::new();
         popover.add_css_class("mode-picker");
 
-        let mut rows: Vec<(String, Option<ModeChoice>)> = vec![("Automatic".to_owned(), None)];
+        let mut rows: Vec<(String, Option<ModeChoice>)> = vec![(tr("Automatic").to_owned(), None)];
         rows.extend(modes.iter().map(|mode| (mode.title(), Some(*mode))));
         for (title, mode) in rows {
             let row = gtk::Button::with_label(&title);
@@ -181,10 +183,10 @@ impl Controls {
         range.set_margin_top(8);
         range.set_margin_start(10);
         range.set_margin_end(4);
-        let label = gtk::Label::new(Some("Full-range colors"));
+        let label = gtk::Label::new(Some(tr("Full-range colors")));
         label.set_hexpand(true);
         label.set_xalign(0.0);
-        label.set_tooltip_text(Some("Turn on if blacks look gray and colors washed out."));
+        label.set_tooltip_text(Some(tr("Turn on if blacks look gray and colors washed out")));
         let switch = gtk::Switch::new();
         switch.set_active(expands_limited_range);
         switch.set_valign(gtk::Align::Center);

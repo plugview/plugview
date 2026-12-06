@@ -290,3 +290,4 @@ IMAGE_FLAGS
 RegisterWindowMessage
 WM_CONTEXTMENU
 GetSystemMetrics
+GetUserDefaultUILanguage

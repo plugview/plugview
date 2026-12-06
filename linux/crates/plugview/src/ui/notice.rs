@@ -5,6 +5,8 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 
+use crate::strings::{tr, trf};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SignalNotice {
     /// Frames stopped while the card is connected; plugview is reopening it. `shows_help` after a few tries.
@@ -15,14 +17,14 @@ pub enum SignalNotice {
     NoGameSound,
 }
 
-const PICTURE_HELP: [&str; 4] = [
+pub(crate) const PICTURE_HELP: [&str; 4] = [
     "PlayStation 5: Settings › System › HDMI › turn off Enable HDCP. PlayStation 4: Settings › System › turn off Enable HDCP.",
     "Set the console to 1080p, and turn off 120 Hz and VRR output.",
     "Nintendo Switch: it must sit in its dock. Switch Lite has no video output.",
     "Unplug the HDMI cable from the card and plug it back in.",
 ];
 
-const SOUND_HELP: [&str; 4] = [
+pub(crate) const SOUND_HELP: [&str; 4] = [
     "PlayStation 5: Settings › Sound › Audio Output › Audio Format (Priority) › Linear PCM.",
     "Xbox: Settings › General › Volume & audio output › HDMI audio › Stereo uncompressed.",
     "Nintendo Switch 2: set TV sound to Stereo.",
@@ -34,22 +36,22 @@ const SOUND_HELP: [&str; 4] = [
 pub fn widget(notice: &SignalNotice, close: Rc<dyn Fn()>) -> gtk::Widget {
     match notice {
         SignalNotice::NoSignal { device_name, shows_help } => {
-            let message = format!("{device_name} stopped sending a picture. Reconnecting…");
+            let message = trf("{} stopped sending a picture. Reconnecting…", &[device_name]);
             let cover = gtk::Box::new(gtk::Orientation::Vertical, 0);
             cover.add_css_class("notice-cover");
-            cover.append(&panel("NO SIGNAL", &message, if *shows_help { &PICTURE_HELP } else { &[] }, None));
+            cover.append(&panel(tr("NO SIGNAL"), &message, if *shows_help { &PICTURE_HELP } else { &[] }, None));
             cover.upcast()
         }
         SignalNotice::BlackPicture => {
-            panel("BLACK PICTURE", "The card sends a black picture. Usually the console's HDCP protection:", &PICTURE_HELP, Some(close)).upcast()
+            panel(tr("BLACK PICTURE"), tr("The card sends a black picture. Usually the console's HDCP protection:"), &PICTURE_HELP, Some(close)).upcast()
         }
         SignalNotice::NoGameSound => {
-            panel("NO GAME SOUND", "The card sends silence. The console may be sending surround or Dolby sound:", &SOUND_HELP, Some(close)).upcast()
+            panel(tr("NO GAME SOUND"), tr("The card sends silence. The console may be sending surround or Dolby sound:"), &SOUND_HELP, Some(close)).upcast()
         }
     }
 }
 
-fn panel(title: &str, message: &str, checklist: &[&str], close: Option<Rc<dyn Fn()>>) -> gtk::Box {
+fn panel(title: &str, message: &str, checklist: &[&'static str], close: Option<Rc<dyn Fn()>>) -> gtk::Box {
     let panel = gtk::Box::new(gtk::Orientation::Vertical, 12);
     panel.add_css_class("glass");
     panel.add_css_class("notice");
@@ -72,11 +74,11 @@ fn panel(title: &str, message: &str, checklist: &[&str], close: Option<Rc<dyn Fn
         bullet.set_valign(gtk::Align::Start);
         bullet.set_margin_top(7);
         row.append(&bullet);
-        row.append(&wrapping_label(line, "notice-line"));
+        row.append(&wrapping_label(tr(line), "notice-line"));
         panel.append(&row);
     }
     if let Some(close) = close {
-        let button = crate::ui::launcher::brand_button("Close", false);
+        let button = crate::ui::launcher::brand_button(tr("Close"), false);
         button.set_halign(gtk::Align::End);
         button.connect_clicked(move |_| close());
         panel.append(&button);

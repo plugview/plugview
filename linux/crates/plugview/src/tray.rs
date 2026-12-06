@@ -41,6 +41,7 @@ mod linux {
     use ksni::{Icon, MenuItem};
 
     use super::{Deliver, TrayCommand, TrayState};
+    use crate::strings::tr;
     use crate::ui::art::tray_icon_argb;
 
     struct Item {
@@ -80,13 +81,15 @@ mod linux {
             let state = &self.state;
             vec![
                 StandardItem { label: state.status.clone(), enabled: false, ..Default::default() }.into(),
-                StandardItem { label: "Open plugview".into(), activate: Box::new(|item: &mut Self| item.send(TrayCommand::Open)), ..Default::default() }.into(),
+                StandardItem { label: tr("Open plugview").into(), activate: Box::new(|item: &mut Self| item.send(TrayCommand::Open)), ..Default::default() }
+                    .into(),
                 MenuItem::Separator,
-                checkmark("Open when a card is plugged in", state.opens_on_plug_in, TrayCommand::SetOpensOnPlugIn),
-                checkmark("Stay in the tray when closed", state.keeps_running_in_tray, TrayCommand::SetKeepsRunningInTray),
-                checkmark("Launch at login", state.launches_at_login, TrayCommand::SetLaunchesAtLogin),
+                checkmark(tr("Open when a card is plugged in"), state.opens_on_plug_in, TrayCommand::SetOpensOnPlugIn),
+                checkmark(tr("Stay in the tray when closed"), state.keeps_running_in_tray, TrayCommand::SetKeepsRunningInTray),
+                checkmark(tr("Launch at login"), state.launches_at_login, TrayCommand::SetLaunchesAtLogin),
                 MenuItem::Separator,
-                StandardItem { label: "Quit plugview".into(), activate: Box::new(|item: &mut Self| item.send(TrayCommand::Quit)), ..Default::default() }.into(),
+                StandardItem { label: tr("Quit plugview").into(), activate: Box::new(|item: &mut Self| item.send(TrayCommand::Quit)), ..Default::default() }
+                    .into(),
             ]
         }
     }

@@ -120,13 +120,13 @@ internal sealed partial class AppController
         canvas.FillRoundedRectangle(bar, 14, Palette.Cathode.WithAlpha(0.78f));
         canvas.StrokeRoundedRectangle(bar, 14, 1, Palette.Line);
         // The bar itself takes clicks (they do nothing) so it never drags the window.
-        frame.Add(new UiElement("controls", bar, UiRole.Text, "Controls", Invoke: () => { }));
+        frame.Add(new UiElement("controls", bar, UiRole.Text, Strings.Text("Controls"), Invoke: () => { }));
 
         var x = bar.X + padding;
         var top = bar.Y + ((BarHeight - 32) / 2);
         var effective = isMuted ? 0 : volumePercent;
         var volumeGlyph = effective == 0 ? Glyphs.Mute : Glyphs.Volume;
-        IconButton(canvas, frame, interaction, "mute", effective == 0 ? "Unmute (M)" : "Mute (M)", volumeGlyph, new Box(x, top, iconWidth, 32), ToggleMute);
+        IconButton(canvas, frame, interaction, "mute", Strings.Text(effective == 0 ? "Unmute (M)" : "Mute (M)"), volumeGlyph, new Box(x, top, iconWidth, 32), ToggleMute);
         x += iconWidth + gap;
 
         var slider = new Box(x, top, sliderWidth, 32);
@@ -135,13 +135,13 @@ internal sealed partial class AppController
         canvas.FillRoundedRectangle(track with { Width = track.Width * effective / 100f }, 2, Palette.Bone);
         canvas.FillEllipse(track.X + (track.Width * effective / 100f), track.Y + 2, interaction.IsHovered("volume") || interaction.IsPressed("volume") ? 7 : 6, Palette.Bone);
         Widgets.FocusRing(canvas, interaction, "volume", slider, 6);
-        frame.Add(new UiElement("volume", slider, UiRole.Slider, "Volume", Value: effective, Drag: pointerX =>
+        frame.Add(new UiElement("volume", slider, UiRole.Slider, Strings.Text("Volume"), Value: effective, Drag: pointerX =>
             SetVolume((int)Math.Round(Math.Clamp((pointerX - track.X) / track.Width, 0, 1) * 100))));
         x += sliderWidth + gap;
         canvas.Text($"{effective}%", BarText, new Box(x, top, percentWidth - 6, 32), Palette.Bone, TextAlignment.Trailing);
         x += percentWidth + gap;
 
-        IconButton(canvas, frame, interaction, "screenshot", "Screenshot (S)", Glyphs.Camera, new Box(x, top, iconWidth, 32), TakeScreenshot);
+        IconButton(canvas, frame, interaction, "screenshot", Strings.Text("Screenshot (S)"), Glyphs.Camera, new Box(x, top, iconWidth, 32), TakeScreenshot);
         x += iconWidth + gap;
 
         var modeBox = new Box(x, top, modeWidth, 32);
@@ -149,16 +149,16 @@ internal sealed partial class AppController
         canvas.Text(modeLabel, BarText, modeBox with { Width = modeBox.Width - 16 }, Palette.Bone);
         canvas.Icon(Glyphs.ChevronDown, 9, new Box(modeBox.Right - 22, modeBox.Y, 16, 32), Palette.Muted);
         Widgets.FocusRing(canvas, interaction, "mode", modeBox, 8);
-        frame.Add(new UiElement("mode", modeBox, UiRole.MenuButton, $"Resolution and frame rate: {modeLabel}", () => ShowModeMenu(modeBox)));
+        frame.Add(new UiElement("mode", modeBox, UiRole.MenuButton, Strings.Format("Resolution and frame rate: {0}", modeLabel), () => ShowModeMenu(modeBox)));
         x += modeWidth + gap;
 
         if (hasDeviceMenu)
         {
             var deviceBox = new Box(x, top, iconWidth, 32);
-            IconButton(canvas, frame, interaction, "device", "Capture device", Glyphs.Devices, deviceBox, () => ShowDeviceMenu(deviceBox));
+            IconButton(canvas, frame, interaction, "device", Strings.Text("Capture device"), Glyphs.Devices, deviceBox, () => ShowDeviceMenu(deviceBox));
             x += iconWidth + gap;
         }
-        IconButton(canvas, frame, interaction, "full-screen", window.IsFullScreen ? "Exit Full Screen (F)" : "Full Screen (F)", window.IsFullScreen ? Glyphs.BackToWindow : Glyphs.FullScreen, new Box(x, top, iconWidth, 32), ToggleFullScreen);
+        IconButton(canvas, frame, interaction, "full-screen", Strings.Text(window.IsFullScreen ? "Exit Full Screen (F)" : "Full Screen (F)"), window.IsFullScreen ? Glyphs.BackToWindow : Glyphs.FullScreen, new Box(x, top, iconWidth, 32), ToggleFullScreen);
     }
 
     private static void IconButton(Canvas canvas, UiFrame frame, Interaction interaction, string id, string name, char glyph, Box box, Action invoke)
@@ -172,7 +172,7 @@ internal sealed partial class AppController
 
     /// <summary>The resolution button's text: "Auto" or the chosen mode, e.g. "1080p60".</summary>
     private string ModeLabel(Playback playing) =>
-        ModeChoiceFor(playing.Device) is { } choice ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{choice.Height}p{choice.FrameRate}") : "Auto";
+        ModeChoiceFor(playing.Device) is { } choice ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{choice.Height}p{choice.FrameRate}") : Strings.Text("Auto");
 
     private bool DrawToasts(Canvas canvas, UiFrame frame, Interaction interaction, double now)
     {
@@ -266,12 +266,12 @@ internal sealed partial class AppController
             var path = Path.Combine(folder, Screenshots.FileName(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second));
             using (var file = File.Create(path)) PngWriter.Write(file, grab.Width, grab.Height, grab.Bgra);
             Console.WriteLine($"Screenshot saved to {path}");
-            ShowToast(Glyphs.Camera, "Screenshot saved", isWarning: false, "Show", () => Permissions.OpenUri("explorer.exe", $"/select,\"{path}\""));
+            ShowToast(Glyphs.Camera, Strings.Text("Screenshot saved"), isWarning: false, Strings.Text("Show"), () => Permissions.OpenUri("explorer.exe", $"/select,\"{path}\""));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine($"plugview: screenshot failed: {error.Message}");
-            ShowToast(Glyphs.Warning, "Could not save the screenshot", isWarning: true);
+            ShowToast(Glyphs.Warning, Strings.Text("Could not save the screenshot"), isWarning: true);
         }
     }
 
@@ -285,10 +285,10 @@ internal sealed partial class AppController
         var choice = ModeChoiceFor(device);
         var modes = modesByDevice.TryGetValue(device.UniqueId, out var known) ? VideoModes.PickableModes(known) : [];
         var expands = settings.ExpandsLimitedRange.GetValueOrDefault(device.UniqueId);
-        List<MenuItem> items = [new("Automatic", () => SelectMode(null), IsChecked: choice is null)];
+        List<MenuItem> items = [new(Strings.Text("Automatic"), () => SelectMode(null), IsChecked: choice is null)];
         items.AddRange(modes.Select(mode => new MenuItem(mode.Title, () => SelectMode(mode), IsChecked: choice == mode)));
         items.Add(MenuItem.Separator);
-        items.Add(new MenuItem("Full-range colors (blacks look gray)", () => SetExpandsLimitedRange(!expands), IsChecked: expands));
+        items.Add(new MenuItem(Strings.Text("Full-range colors (blacks look gray)"), () => SetExpandsLimitedRange(!expands), IsChecked: expands));
         ShowMenu(anchor, items);
     }
 
@@ -381,7 +381,7 @@ internal sealed partial class AppController
         settings.KeepsOnTop = !settings.KeepsOnTop;
         settings.Save();
         window.SetTopmost(settings.KeepsOnTop);
-        ShowToast(Glyphs.Check, settings.KeepsOnTop ? "Kept on top" : "No longer on top", isWarning: false);
+        ShowToast(Glyphs.Check, Strings.Text(settings.KeepsOnTop ? "Kept on top" : "No longer on top"), isWarning: false);
     }
 
     // MARK: - Keys

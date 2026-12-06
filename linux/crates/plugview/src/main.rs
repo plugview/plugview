@@ -8,6 +8,7 @@ mod measure;
 mod pipeline;
 mod settings;
 mod signal;
+mod strings;
 mod sysfs;
 mod tray;
 mod ui;

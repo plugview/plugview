@@ -292,7 +292,7 @@ internal sealed partial class AppController : IWindowContent, IDisposable
             if (isReopen) return;
             Send(IsAccessDenied(failure)
                 ? new LauncherEvent.PermissionDenied(PermissionKind.Camera)
-                : new LauncherEvent.PlaybackFailed(new CaptureFailure(device.Name, CaptureErrors.Describe(failure, device.Name))));
+                : new LauncherEvent.PlaybackFailed(new CaptureFailure(device.Name, CaptureErrors.DescribeForWindow(failure, device.Name))));
         }
         finally
         {
@@ -326,7 +326,7 @@ internal sealed partial class AppController : IWindowContent, IDisposable
         catch (Exception failure) when (failure is COMException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine($"plugview: no sound: {CaptureErrors.Describe(failure, audioInput.Name)}");
-            if (IsAccessDenied(failure)) ShowToast(Glyphs.Mute, "Sound is off: turn on Microphone access in Settings", isWarning: true, "Open", () => Permissions.OpenSettings(PermissionKind.Microphone));
+            if (IsAccessDenied(failure)) ShowToast(Glyphs.Mute, Strings.Text("Sound is off: turn on Microphone access in Settings"), isWarning: true, Strings.Text("Open"), () => Permissions.OpenSettings(PermissionKind.Microphone));
             return null;
         }
     }
@@ -345,7 +345,7 @@ internal sealed partial class AppController : IWindowContent, IDisposable
             _ = ReopenAsync(device);
             return;
         }
-        Send(new LauncherEvent.PlaybackFailed(new CaptureFailure(device.Name, CaptureErrors.Describe(failure, device.Name))));
+        Send(new LauncherEvent.PlaybackFailed(new CaptureFailure(device.Name, CaptureErrors.DescribeForWindow(failure, device.Name))));
     }
 
     private void StopPlayback()

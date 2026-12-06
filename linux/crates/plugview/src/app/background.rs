@@ -9,6 +9,7 @@ use plugview_core::{DeviceInfo, LauncherEvent, LauncherState};
 
 use super::{App, LaunchMode};
 use crate::autostart;
+use crate::strings::{tr, trf};
 use crate::tray::{Tray, TrayCommand, TrayState};
 use crate::ui::art::TrayTriangle;
 
@@ -91,7 +92,7 @@ impl App {
         let mut state = self.state.borrow_mut();
         if state.idle_inhibit.is_none() {
             // 0: the session cannot inhibit (no session manager); nothing to undo later.
-            let cookie = application.inhibit(Some(&self.widgets.window), gtk::ApplicationInhibitFlags::IDLE, Some("Playing a capture card"));
+            let cookie = application.inhibit(Some(&self.widgets.window), gtk::ApplicationInhibitFlags::IDLE, Some(tr("Playing a capture card")));
             state.idle_inhibit = (cookie > 0).then_some(cookie);
         }
     }
@@ -115,12 +116,12 @@ impl App {
     fn tray_state(&self) -> TrayState {
         let state = self.state.borrow();
         let (status, triangle) = match &state.launcher {
-            LauncherState::Playing(device) => (format!("Playing {}", device.name), TrayTriangle::Filled),
-            LauncherState::Ready(devices) if devices.len() == 1 => (format!("{} is ready", devices[0].name), TrayTriangle::Outlined),
-            LauncherState::Ready(devices) => (format!("{} cards are ready", devices.len()), TrayTriangle::Outlined),
-            LauncherState::Failed(failure) => (format!("Could not start {}", failure.device_name), TrayTriangle::None),
-            LauncherState::PermissionDenied(_) => ("No access to the card".to_owned(), TrayTriangle::None),
-            LauncherState::PermissionNeeded(_) | LauncherState::WaitingForSignal => ("Waiting for a capture card".to_owned(), TrayTriangle::None),
+            LauncherState::Playing(device) => (trf("Playing {}", &[&device.name]), TrayTriangle::Filled),
+            LauncherState::Ready(devices) if devices.len() == 1 => (trf("{} is ready", &[&devices[0].name]), TrayTriangle::Outlined),
+            LauncherState::Ready(devices) => (trf("{} cards are ready", &[&devices.len().to_string()]), TrayTriangle::Outlined),
+            LauncherState::Failed(failure) => (trf("Could not start {}", &[&failure.device_name]), TrayTriangle::None),
+            LauncherState::PermissionDenied(_) => (tr("No access to the card").to_owned(), TrayTriangle::None),
+            LauncherState::PermissionNeeded(_) | LauncherState::WaitingForSignal => (tr("Waiting for a capture card").to_owned(), TrayTriangle::None),
         };
         TrayState {
             status,
