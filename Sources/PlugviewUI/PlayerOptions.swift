@@ -21,6 +21,10 @@ public final class PlayerOptions {
     public var allowsRecording = false
     /// The last 30 seconds are kept for instant replay; every frame is encoded while it is on.
     public var keepsReplay = false
+    /// The settings sheet shows the playback section (the iPad); the Mac has those choices in its menu bar panel.
+    public var showsPlaybackOptions = true
+    /// Where recordings and replays go, for the settings text and the replay screen: "Photos" or "Movies".
+    public var saveDestination = "Photos"
     /// Facts about the playing card for the settings sheet; empty while nothing plays.
     public var cardDetails: [CardDetail] = []
 

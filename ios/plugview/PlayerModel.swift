@@ -328,6 +328,9 @@ final class PlayerModel {
             let what = isReplay ? "Replay" : "Recording"
             controls.toast = Toast(
                 symbol: "checkmark.circle", message: stoppedForStorage ? "iPad almost full: recording saved to Photos" : "\(what) saved to Photos")
+        case .savedToMovies:
+            // The Mac's destination; the iPad never gets it.
+            controls.toast = Toast(symbol: "checkmark.circle", message: "Saved")
         case .savedToFiles(let fileName):
             controls.toast = Toast(symbol: "folder", message: "Photos refused it: saved in Files › plugview › Recordings (\(fileName))", isWarning: true)
         case .failed(let reason):

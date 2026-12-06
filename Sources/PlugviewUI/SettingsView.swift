@@ -19,7 +19,7 @@ public struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     pictureSection
-                    playbackSection
+                    if options.showsPlaybackOptions { playbackSection }
                     recordingSection
                     if !options.cardDetails.isEmpty { cardSection }
                     aboutSection
@@ -63,10 +63,12 @@ public struct SettingsView: View {
                 Text(options.aspect.detail).font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
             }
             .padding(14)
-            Divider().overlay(Palette.line)
-            SettingsToggle(
-                title: "Fill the screen", detail: "Crops the edges instead of showing black bars. Double-tap the picture to switch.",
-                isOn: $options.isFilling)
+            #if os(iOS)
+                Divider().overlay(Palette.line)
+                SettingsToggle(
+                    title: "Fill the screen", detail: "Crops the edges instead of showing black bars. Double-tap the picture to switch.",
+                    isOn: $options.isFilling)
+            #endif
         }
     }
 
@@ -88,7 +90,7 @@ public struct SettingsView: View {
             SettingsToggle(
                 title: "Record button",
                 detail:
-                    "Adds a record button to the controls. Videos go to Photos in HEVC with the card's sound. Off keeps the picture path as light as possible.",
+                    "Adds a record button to the controls. Videos go to \(options.saveDestination) with the card's sound. Off keeps the picture path as light as possible.",
                 isOn: $options.allowsRecording)
             Divider().overlay(Palette.line)
             SettingsToggle(
@@ -161,6 +163,7 @@ private struct SettingsToggle: View {
                 Text(detail).font(BrandFonts.sans(13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
+        .toggleStyle(.switch)
         .tint(Palette.signal)
         .padding(14)
     }

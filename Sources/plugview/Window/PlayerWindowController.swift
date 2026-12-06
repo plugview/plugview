@@ -69,13 +69,24 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
     /// The playing video's size in pixels, for Actual Size.
     private var videoPixelSize: NSSize?
 
+    /// Shows the picture in `aspectRatio` (a shape preset), or in the card's own shape when `nil`; the window keeps
+    /// that shape while resized.
+    func setAspectRatio(_ aspectRatio: Double?) {
+        playerView.aspectRatio = aspectRatio
+        guard isPlaying, let videoPixelSize else { return }
+        let ratio = aspectRatio ?? videoPixelSize.width / videoPixelSize.height
+        window?.contentAspectRatio = NSSize(width: ratio * 1000, height: 1000)
+        fitContentHeight(toAspectRatio: ratio)
+    }
+
     /// Names the window after the device, e.g. "UGREEN 25773" with "1920×1080 @ 60 fps · audio from UGREEN 25773".
     func showLiveVideo(deviceName: String, details: String, width: Int, height: Int) {
         videoPixelSize = NSSize(width: width, height: height)
         window?.title = deviceName
         window?.subtitle = details
-        window?.contentAspectRatio = NSSize(width: width, height: height)
-        fitContentHeight(toAspectRatio: Double(width) / Double(height))
+        let ratio = playerView.aspectRatio ?? Double(width) / Double(height)
+        window?.contentAspectRatio = NSSize(width: ratio * 1000, height: 1000)
+        fitContentHeight(toAspectRatio: ratio)
         playerView.setLauncherVisible(false)
         isPlaying = true
         hideChrome()
@@ -279,7 +290,24 @@ private final class PlayerView: NSView {
         fatalError("PlayerView is created in code only")
     }
 
-    override func makeBackingLayer() -> CALayer { previewLayer }
+    /// A black backing layer with the preview layer on it, so a picture shape can letterbox it in full screen.
+    ///
+    /// Still zero-copy: the preview layer is the same compositor path whether it is the backing layer or its only
+    /// sublayer.
+    override func makeBackingLayer() -> CALayer {
+        let layer = CALayer()
+        layer.backgroundColor = NSColor.black.cgColor
+        layer.addSublayer(previewLayer)
+        return layer
+    }
+
+    /// Width divided by height of the chosen picture shape; `nil` shows the card's own shape.
+    var aspectRatio: Double? {
+        didSet {
+            previewLayer.videoGravity = aspectRatio == nil ? .resizeAspect : .resize
+            needsLayout = true
+        }
+    }
 
     override var acceptsFirstResponder: Bool { true }
 
@@ -337,6 +365,10 @@ private final class PlayerView: NSView {
 
     override func layout() {
         super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        previewLayer.frame = aspectRatio.map { fittedRect(aspectRatio: $0, in: bounds) } ?? bounds
+        CATransaction.commit()
         launcherView.frame = bounds
         signalNoticeView.frame = bounds
     }
@@ -400,4 +432,15 @@ private final class SignalNoticeHostingView: NSHostingView<SignalNoticeView> {
     override func hitTest(_ point: NSPoint) -> NSView? {
         controls?.signalNotice == nil ? nil : super.hitTest(point)
     }
+}
+
+/// The largest rectangle of `aspectRatio` centered in `bounds`.
+private func fittedRect(aspectRatio: Double, in bounds: NSRect) -> NSRect {
+    guard aspectRatio > 0, bounds.height > 0 else { return bounds }
+    if bounds.width / bounds.height > aspectRatio {
+        let width = bounds.height * aspectRatio
+        return NSRect(x: bounds.midX - width / 2, y: bounds.minY, width: width, height: bounds.height)
+    }
+    let height = bounds.width / aspectRatio
+    return NSRect(x: bounds.minX, y: bounds.midY - height / 2, width: bounds.width, height: height)
 }

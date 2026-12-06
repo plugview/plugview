@@ -261,7 +261,7 @@
         }
 
         func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-            guard let pcm = Self.pcmBuffer(from: sampleBuffer), let playable = convertedForPlayback(pcm) else { return }
+            guard let pcm = PCMConversion.pcmBuffer(from: sampleBuffer), let playable = convertedForPlayback(pcm) else { return }
             replay?.appendAudio(playable, at: sampleBuffer.presentationTimeStamp)
             if !engine.isRunning {
                 engine.connect(player, to: engine.mainMixerNode, format: playable.format)
@@ -276,16 +276,6 @@
             // shortcut: no drift control; if the card clock runs fast the queue (and the lag) grows. Add one if a
             // 10-minute session on the iPad shows growing audio lag.
             player.scheduleBuffer(playable)
-        }
-
-        private static func pcmBuffer(from sampleBuffer: CMSampleBuffer) -> AVAudioPCMBuffer? {
-            guard let description = sampleBuffer.formatDescription else { return nil }
-            let format = AVAudioFormat(cmAudioFormatDescription: description)
-            let frames = AVAudioFrameCount(sampleBuffer.numSamples)
-            guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return nil }
-            buffer.frameLength = frames
-            let status = CMSampleBufferCopyPCMDataIntoAudioBufferList(sampleBuffer, at: 0, frameCount: Int32(frames), into: buffer.mutableAudioBufferList)
-            return status == noErr ? buffer : nil
         }
 
         /// The player node takes standard (deinterleaved Float32) buffers; cards usually send interleaved Int16.

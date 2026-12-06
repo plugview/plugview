@@ -6,13 +6,16 @@ import SwiftUI
 /// The live picture keeps running underneath, muted by the app while this is open.
 public struct ReplayView: View {
     private let url: URL
+    private let saveDestination: String
     private let onSave: () async -> Void
     private let onClose: () -> Void
     @State private var player: AVPlayer
     @State private var isSaving = false
 
-    public init(url: URL, onSave: @escaping () async -> Void, onClose: @escaping () -> Void) {
+    /// `saveDestination` names where Save puts it: "Photos" on the iPad, "Movies" on the Mac.
+    public init(url: URL, saveDestination: String = "Photos", onSave: @escaping () async -> Void, onClose: @escaping () -> Void) {
         self.url = url
+        self.saveDestination = saveDestination
         self.onSave = onSave
         self.onClose = onClose
         _player = State(initialValue: AVPlayer(url: url))
@@ -40,7 +43,7 @@ public struct ReplayView: View {
                         isSaving = false
                     }
                 } label: {
-                    Label(isSaving ? "Saving…" : "Save to Photos", systemImage: "square.and.arrow.down")
+                    Label(isSaving ? "Saving…" : "Save to \(saveDestination)", systemImage: "square.and.arrow.down")
                 }
                 .buttonStyle(BrandButtonStyle(isPrimary: true))
                 .disabled(isSaving)

@@ -41,6 +41,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var autoPlayTask: Task<Void, Never>?
     /// Playable devices seen last, to tell a newly plugged card from one that was already there.
     private var knownPlayableIDs: Set<String> = []
+    /// Picture shape, recording and replay choices (app launches only), edited in the player settings window.
+    let playerOptions = PlayerOptions()
+    /// The playing card was started with the movie output, or with instant replay (see `CaptureSession.start`).
+    var isRecorderAttached = false
+    var isReplayAttached = false
+    var playerSettingsWindow: NSWindow?
+    var replayWindow: NSWindow?
+    var replayURL: URL?
 
     init(options: RunOptions, launchMode: LaunchMode) {
         self.options = options
@@ -60,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         signalMonitor.reopen = { [weak self] in await self?.reopenPlayingCard() }
         signalMonitor.isStarting = { [weak self] in self?.isAttaching ?? false }
         menuBar.quit = { NSApp.terminate(nil) }
+        if launchMode == .app { setUpCaptureTools() }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -235,8 +244,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var isFreshStart = true
         if case .playing = launcher.state { isFreshStart = false }
         do {
+            // A terminal launch never records or keeps a replay, so its session is exactly as in v0.1.
+            let allowsRecording = launchMode == .app && settings.allowsRecording
+            let keepsReplay = launchMode == .app && settings.keepsReplay
+            if controls.recordingStartedAt != nil { capture.stopRecording() }
             let activeCapture = try await capture.start(
-                videoID: video.uniqueID, mode: modeChoice(for: video), audioID: audio?.uniqueID, volume: effectiveVolume)
+                videoID: video.uniqueID, mode: modeChoice(for: video), audioID: audio?.uniqueID, volume: effectiveVolume,
+                allowsRecording: allowsRecording, keepsReplay: keepsReplay)
+            isRecorderAttached = allowsRecording
+            isReplayAttached = keepsReplay
             attachedDeviceIDs = Set([video.uniqueID, audio?.uniqueID].compactMap { $0 })
             hasReportedWaiting = false
             // The window was closed while the device started: give the card back right away.
@@ -248,6 +264,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             controls.playingDeviceID = video.uniqueID
             refreshModes()
             showAttached(activeCapture, isFreshStart: isFreshStart)
+            if launchMode == .app { captureToolsDidStart(activeCapture) }
             if launchMode == .app { signalMonitor.didStart(deviceName: activeCapture.videoName, hasAudio: activeCapture.audioName != nil) }
         } catch {
             printError("\(error)")
@@ -335,6 +352,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBarController?.update(for: launcher.state)
         if case .playing = launcher.state { return }
         signalMonitor.stop()
+        captureToolsDidStop()
         windowController.showLauncher()
     }
 
@@ -374,7 +392,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Commands
 
-    private var effectiveVolume: Float { isMuted ? 0 : Float(volumePercent) / 100 }
+    var effectiveVolume: Float { isMuted ? 0 : Float(volumePercent) / 100 }
 
     private func perform(_ command: PlayerCommand) {
         switch command {

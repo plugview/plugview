@@ -52,6 +52,27 @@ import Testing
         controls.activeMode = controls.modes.first
         try render(ControlsView(model: controls).padding(20).background(Color.gray), to: outputDirectory.appending(path: "7-controls.png"))
 
+        controls.canRecord = true
+        controls.canReplay = true
+        controls.openSettings = {}
+        controls.recordingStartedAt = .now.addingTimeInterval(-83)
+        try render(ControlsView(model: controls).padding(20).background(Color.gray), to: outputDirectory.appending(path: "7b-controls-recording.png"))
+        try render(
+            RecordingBadge(startedAt: .now.addingTimeInterval(-83)).padding(20).background(Color.gray), to: outputDirectory.appending(path: "7c-rec-badge.png"))
+        controls.canRecord = false
+        controls.canReplay = false
+        controls.openSettings = nil
+        controls.recordingStartedAt = nil
+
+        let options = PlayerOptions()
+        options.aspect = .standard4x3
+        options.allowsRecording = true
+        options.showsPlaybackOptions = false
+        options.saveDestination = "Movies"
+        options.cardDetails = [CardDetail(label: "Card", value: "UGREEN 25773"), CardDetail(label: "Mode", value: "1920×1080 @ 60 fps")]
+        // ImageRenderer draws no scroll or navigation views, so this one goes through an AppKit hosting view.
+        try renderHosted(SettingsView(options: options) {}, size: NSSize(width: 620, height: 820), to: outputDirectory.appending(path: "13-settings-mac.png"))
+
         let cardModes = [(2560, 1440, 30), (1920, 1080, 60), (1600, 1200, 60), (1280, 1024, 60), (1280, 720, 60), (720, 480, 60)]
         controls.modes = cardModes.map { ModeChoice(width: $0.0, height: $0.1, frameRate: $0.2) }
         controls.modeChoice = controls.modes[4]
@@ -77,6 +98,17 @@ import Testing
                 SignalNoticeView(model: controls).frame(width: 1280, height: 720).background(Color(white: 0.35)),
                 to: outputDirectory.appending(path: "\(name).png"))
         }
+    }
+
+    private func renderHosted(_ view: some View, size: NSSize, to url: URL) throws {
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: false)
+        let hosting = NSHostingView(rootView: view)
+        window.contentView = hosting
+        hosting.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: .now.addingTimeInterval(0.5))
+        let bitmap = try #require(hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds))
+        hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
+        try #require(bitmap.representation(using: .png, properties: [:])).write(to: url)
     }
 
     private func render(_ view: some View, to url: URL) throws {

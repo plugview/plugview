@@ -1,6 +1,7 @@
 import AppKit
 
-/// The app's menu bar: About, Settings and updates (app launch only), Hide, Quit, Toggle Full Screen, Minimize, Zoom.
+/// The app's menu bar: About, Settings and updates (app launch only), Hide, Quit, Toggle Full Screen, picture and
+/// recording settings (app launch only), Minimize, Zoom.
 @MainActor
 func makeMainMenu(hasMenuBarItem: Bool) -> NSMenu {
     let appMenu = NSMenu()
@@ -26,6 +27,10 @@ func makeMainMenu(hasMenuBarItem: Bool) -> NSMenu {
     viewMenu.addItem(.separator())
     let keepOnTopItem = viewMenu.addItem(withTitle: "Keep on Top", action: #selector(PlayerWindowController.toggleKeepOnTop(_:)), keyEquivalent: "t")
     keepOnTopItem.keyEquivalentModifierMask = [.option, .command]
+    if hasMenuBarItem {
+        viewMenu.addItem(.separator())
+        viewMenu.addItem(withTitle: "Picture and Recording…", action: #selector(AppDelegate.showPlayerSettings(_:)), keyEquivalent: ";")
+    }
 
     let windowMenu = NSMenu(title: "Window")
     windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")

@@ -43,6 +43,24 @@ struct AppSettings {
         nonmutating set { defaults.set(newValue, forKey: Key.lastUpdateCheck) }
     }
 
+    /// The shape the picture is shown in (app launches only).
+    var aspect: AspectPreset {
+        get { defaults.string(forKey: Key.aspect).flatMap(AspectPreset.init(rawValue:)) ?? .automatic }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Key.aspect) }
+    }
+
+    /// The controls offer recording; the movie output is attached at start (opt-in).
+    var allowsRecording: Bool {
+        get { defaults.bool(forKey: Key.allowsRecording) }
+        nonmutating set { defaults.set(newValue, forKey: Key.allowsRecording) }
+    }
+
+    /// Instant replay keeps the last 30 seconds; every frame is encoded while it is on (opt-in).
+    var keepsReplay: Bool {
+        get { defaults.bool(forKey: Key.keepsReplay) }
+        nonmutating set { defaults.set(newValue, forKey: Key.keepsReplay) }
+    }
+
     /// The mode picked for a device; `nil` means automatic.
     func modeChoice(forDevice uniqueID: String) -> ModeChoice? {
         (defaults.dictionary(forKey: Key.modeChoices)?[uniqueID] as? String).flatMap(ModeChoice.init(key:))
@@ -73,5 +91,8 @@ struct AppSettings {
         static let keepsRunningInMenuBar = "KeepsRunningInMenuBar"
         static let checksForUpdates = "ChecksForUpdates"
         static let lastUpdateCheck = "LastUpdateCheck"
+        static let aspect = "AspectPreset"
+        static let allowsRecording = "AllowsRecording"
+        static let keepsReplay = "KeepsReplay"
     }
 }
