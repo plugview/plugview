@@ -8,6 +8,21 @@ All notable changes to plugview are listed here. The format follows
 
 ### Added
 
+- **Instant replay** in the Mac app: turn it on in View › Picture and Recording… and the controls get a replay button
+  that plays the last 30 seconds in a window, with Save to Movies. It encodes every frame in hardware while it is on,
+  so it is off by default and never touches the picture you play.
+- **Recording** in the Mac app: a record button in the controls (turn it on in the same settings) saves what you see
+  with the console's sound to `~/Movies/plugview`, and stops on its own before the disk fills up.
+- **Picture shapes**: 4:3 and 8:7 for retro consoles, 16:10 for the Steam Deck, or the card's own shape. The window
+  keeps the shape and full screen letterboxes it, still without copying frames.
+- **A settings window** for the picture and recording (View › Picture and Recording…, ⌘;, or the gear in the
+  controls), with the playing card's mode, format and sound.
+- **Spanish.** The Mac app and the Linux preview follow the system language (the Windows app too, when it ships); the
+  console checklists have an official Spanish version that every platform shares. The command stays English.
+- **Accessibility**: VoiceOver names and values for every control and announcements for notices, the controls stay up
+  while VoiceOver runs, the whole app works from the keyboard (a new Controls menu with M, the arrows, S and R for the
+  resolution), Reduce Motion replaces the animations with fades, and muted text gets more contrast with Increase
+  Contrast.
 - **The Windows app** (not released yet): the Mac's launcher with the brand animations, the controls bar that fades
   while you play (volume, screenshot, resolution with Full-range colors, device, full screen), screenshots in
   Pictures\plugview, the No signal watch with the console checklists, a tray icon that opens plugview when a card is
@@ -23,6 +38,12 @@ All notable changes to plugview are listed here. The format follows
   never restarted it on replug. It now goes back to waiting.
 - Possible crashes when the card disappears mid-start: reading back an invalid frame rate, its format list changing
   between two reads, and configuring a device that is already gone.
+- The Mac settings window could open as a thin strip that hid its Done button.
+
+### Security
+
+- The Windows build requires the .NET 10.0.404 SDK, whose native compiler includes the fix for CVE-2026-111497
+  (GHSA-p3jp-9v83-76w9).
 
 ## [0.4.4] - 2026-10-03
 
