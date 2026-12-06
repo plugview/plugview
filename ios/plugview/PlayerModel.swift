@@ -417,7 +417,9 @@ final class PlayerModel {
                 controls.toast = Toast(symbol: "speaker.slash", message: "No game sound", actionTitle: "Help", isWarning: true) {}
             case .fill: options.isFilling = true
             case .muted: controls.isMuted = true
-            case .settings: isShowingSettings = true
+            case .settings:
+                options.aspect = .standard4x3
+                isShowingSettings = true
             case .replay:
                 Task {
                     do {
