@@ -4,3 +4,6 @@
 .codegraph/
 *.xcodeproj
 xcuserdata/
+# The iPad app keeps its project file; Xcode state inside it stays local.
+!ios/plugview.xcodeproj/
+ios/plugview.xcodeproj/project.xcworkspace/

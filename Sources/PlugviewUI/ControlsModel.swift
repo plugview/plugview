@@ -21,6 +21,10 @@ public final class ControlsModel {
     public var isPickerOpen = false
     /// Stretches limited-range video to full range for the current device (gray blacks, dull whites).
     public var expandsLimitedRange = false
+    /// The window can go full screen (the Mac); an iPad app is always full screen, so it has no button.
+    public var canToggleFullScreen = true
+    /// The color-range fix is available: the Mac draws it with a layer filter, which iPadOS layers do not support.
+    public var canExpandLimitedRange = true
     /// A short message over the video, e.g. after a screenshot; it goes away on its own.
     public var toast: Toast?
     /// What the signal watch says over the video, if anything.
@@ -34,6 +38,8 @@ public final class ControlsModel {
     public var selectMode: (ModeChoice?) -> Void = { _ in }
     public var setExpandsLimitedRange: (Bool) -> Void = { _ in }
     public var takeScreenshot: () -> Void = {}
+    /// Opens the settings sheet; the bar shows a settings button only when set (the iPad).
+    public var openSettings: (() -> Void)?
 
     public init() {}
 

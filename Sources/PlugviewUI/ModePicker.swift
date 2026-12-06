@@ -31,32 +31,38 @@ struct ModePicker: View {
                         Spacer()
                     }
                     .font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
-                    .padding(.horizontal, 8).frame(height: 28).contentShape(Rectangle())
+                    .padding(.horizontal, 8).frame(minHeight: ControlMetrics.minimumRowHeight).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 if isShowingOtherSizes {
                     ForEach(otherModes, id: \.self) { row(for: $0) }
                 }
             }
-            Divider().overlay(Palette.line).padding(.vertical, 4)
-            Toggle(isOn: Binding(get: { model.expandsLimitedRange }, set: { model.setExpandsLimitedRange($0) })) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Full-range colors").font(BrandFonts.sans(13, .semibold))
-                    Text("Turn on if blacks look gray and colors washed out").font(BrandFonts.mono(10)).foregroundStyle(Palette.muted)
+            if model.canExpandLimitedRange {
+                Divider().overlay(Palette.line).padding(.vertical, 4)
+                Toggle(isOn: Binding(get: { model.expandsLimitedRange }, set: { model.setExpandsLimitedRange($0) })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Full-range colors").font(BrandFonts.sans(13, .semibold))
+                        Text("Turn on if blacks look gray and colors washed out").font(BrandFonts.mono(10)).foregroundStyle(Palette.muted)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .tint(Palette.signal)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
             }
-            .toggleStyle(.switch)
-            .controlSize(.mini)
-            .tint(Palette.signal)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
         }
         .padding(10)
         .frame(width: 280)
         .foregroundStyle(Palette.bone)
-        .background(Palette.surface)
-        .environment(\.colorScheme, .dark)
+        #if os(iOS)
+            .panelChrome()
+        #else
+            .background(Palette.surface)
+            .environment(\.colorScheme, .dark)
+        #endif
         .onAppear { isShowingOtherSizes = model.modeChoice.map { !$0.isWidescreen } ?? false }
     }
 

@@ -7,7 +7,7 @@ extension AVCaptureDevice {
     /// Leaves the device locked on success: `AVCaptureSession.startRunning()` resets the frame rate to the
     /// device default (20 fps on MS2130 cards) unless the device stays locked until the session runs.
     /// The caller must call `unlockForConfiguration()` once the session is running.
-    func lockFormat(choice: ModeChoice? = nil) throws(CaptureError) -> VideoMode {
+    public func lockFormat(choice: ModeChoice? = nil) throws(CaptureError) -> VideoMode {
         let modes = formats.map(VideoMode.init(format:))
         guard let index = modeIndex(in: modes, choice: choice) else { throw .noVideoFormats(name: localizedName) }
 
@@ -27,7 +27,7 @@ extension AVCaptureDevice {
     }
 
     /// Frame rate the running device actually delivers, which can differ from the one requested.
-    var activeFrameRate: Double { 1 / activeVideoMinFrameDuration.seconds }
+    public var activeFrameRate: Double { 1 / activeVideoMinFrameDuration.seconds }
 }
 
 private let compressedCodecTypes: Set<CMVideoCodecType> = [

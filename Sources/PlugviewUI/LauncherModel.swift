@@ -14,6 +14,8 @@ public final class LauncherModel {
     public var continueToPermissions: (() -> Void)?
     /// Set while ready devices can be started from the launcher (an app launch); plays the given device now.
     public var play: ((DeviceInfo) -> Void)?
+    /// Set when the app can try again after a failed start (the iPad); the Mac waits for the next device change.
+    public var retry: (() -> Void)?
     /// The first ready device is starting on its own.
     public var isAutoPlayPending = false
 

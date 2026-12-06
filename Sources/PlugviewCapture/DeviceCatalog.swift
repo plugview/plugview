@@ -41,17 +41,27 @@ public enum DeviceCatalog {
     }
 
     private static func makeDeviceInfo(_ device: AVCaptureDevice) -> DeviceInfo {
-        let transport = device.isContinuityCamera ? .wireless : transport(fromFourCC: device.transportType)
-        return DeviceInfo(uniqueID: device.uniqueID, name: device.localizedName, modelID: device.modelID, transport: transport)
+        DeviceInfo(uniqueID: device.uniqueID, name: device.localizedName, modelID: device.modelID, transport: transport(of: device))
     }
 
-    /// Maps a Core Audio transport FourCC (the `transportType` property) to a transport.
-    private static func transport(fromFourCC code: Int32) -> DeviceTransport {
-        switch UInt32(bitPattern: code) {
-        case kAudioDeviceTransportTypeUSB: .usb
-        case kAudioDeviceTransportTypeBuiltIn: .builtIn
-        case kAudioDeviceTransportTypeVirtual: .virtual
-        default: .other
+    #if os(macOS)
+        private static func transport(of device: AVCaptureDevice) -> DeviceTransport {
+            device.isContinuityCamera ? .wireless : transport(fromFourCC: device.transportType)
         }
-    }
+
+        /// Maps a Core Audio transport FourCC (the `transportType` property) to a transport.
+        private static func transport(fromFourCC code: Int32) -> DeviceTransport {
+            switch UInt32(bitPattern: code) {
+            case kAudioDeviceTransportTypeUSB: .usb
+            case kAudioDeviceTransportTypeBuiltIn: .builtIn
+            case kAudioDeviceTransportTypeVirtual: .virtual
+            default: .other
+            }
+        }
+    #else
+        /// iPadOS has no `transportType`: an `.external` device there is a USB-C (UVC) card, anything else is built in.
+        private static func transport(of device: AVCaptureDevice) -> DeviceTransport {
+            device.deviceType == .external ? .usb : .builtIn
+        }
+    #endif
 }

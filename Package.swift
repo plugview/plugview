@@ -10,9 +10,13 @@ let strictSettings: [SwiftSetting] = [.enableUpcomingFeature("ExistentialAny")]
 
 let package = Package(
     name: "plugview",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v17)],
     products: [
-        .executable(name: "plugview", targets: ["plugview"])
+        .executable(name: "plugview", targets: ["plugview"]),
+        // Linked by the iPad app in ios/ (an Xcode project can only depend on library products).
+        .library(name: "PlugviewCore", targets: ["PlugviewCore"]),
+        .library(name: "PlugviewUI", targets: ["PlugviewUI"]),
+        .library(name: "PlugviewCapture", targets: ["PlugviewCapture"]),
     ],
     targets: [
         .target(name: "PlugviewCore", swiftSettings: strictSettings),

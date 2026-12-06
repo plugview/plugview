@@ -19,10 +19,10 @@ test:
 	swift test $(STRICT)
 
 lint:
-	swift format lint -r --strict Sources Tests Package.swift
+	swift format lint -r --strict Sources Tests ios Package.swift
 
 format:
-	swift format -i -r Sources Tests Package.swift
+	swift format -i -r Sources Tests ios Package.swift
 
 # Everything CI runs: warnings are errors, lint is strict, tests pass.
 check: lint

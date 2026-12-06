@@ -1,6 +1,10 @@
 import PlugviewCore
 import SwiftUI
 
+#if os(iOS)
+    import UIKit
+#endif
+
 /// Everything the window shows while no video is on screen, styled per the brand kit and the roadmap mockups.
 public struct LauncherView: View {
     private let model: LauncherModel
@@ -31,7 +35,7 @@ public struct LauncherView: View {
             if let continueToPermissions = model.continueToPermissions {
                 PermissionsOnboarding(onContinue: continueToPermissions)
             } else {
-                Screen(art: .mark, title: "WAITING FOR PERMISSION", message: "Allow \(kind.name) access in the macOS prompt.")
+                Screen(art: .mark, title: "WAITING FOR PERMISSION", message: "Allow \(kind.name) access in the \(Platform.name) prompt.")
             }
         case .permissionDenied(let kind):
             PermissionDenied(kind: kind)
@@ -67,6 +71,9 @@ public struct LauncherView: View {
             EmptyView()
         case .failed(let failure):
             Screen(art: .mark, title: "COULD NOT START", titleColor: Palette.tally, message: "\(failure.deviceName): \(failure.reason)") {
+                if let retry = model.retry {
+                    Button(action: retry) { Label("Try again", systemImage: "arrow.clockwise") }.buttonStyle(BrandButtonStyle(isPrimary: true))
+                }
                 Link(destination: helpURL) { Text("Help me connect") }.buttonStyle(BrandButtonStyle(isPrimary: false))
             }
         }
@@ -90,7 +97,7 @@ public struct LauncherView: View {
 
     private var waitingMessage: String {
         model.waitingTarget == "a capture device"
-            ? "Plug a capture card into a USB port.\nYour console will show up here."
+            ? "Plug a capture card into \(Platform.portName).\nYour console will show up here."
             : "Plug in \(model.waitingTarget).\nIt will show up here."
     }
 
@@ -211,14 +218,20 @@ private struct PermissionsOnboarding: View {
     let onContinue: () -> Void
 
     var body: some View {
-        Screen(art: .mark, title: "TWO PERMISSIONS", message: "macOS asks for each one when you continue.") {
+        Screen(art: .mark, title: "TWO PERMISSIONS", message: "\(Platform.name) asks for each one when you continue.") {
             VStack(alignment: .leading, spacing: 14) {
                 PermissionReason(
                     symbol: "video", title: "Camera",
-                    detail: "Shows the picture from your capture card. plugview never turns on your Mac's camera.")
+                    detail: "Shows the picture from your capture card. plugview never turns on \(Platform.deviceOwner) camera.")
                 PermissionReason(
                     symbol: "speaker.wave.2", title: "Microphone",
-                    detail: "Plays the sound from your console. plugview never listens to your Mac's microphone.")
+                    detail: "Plays the sound from your console. plugview never listens to \(Platform.deviceOwner) microphone.")
+                #if os(iOS)
+                    Divider().overlay(Palette.line)
+                    PermissionReason(
+                        symbol: "cable.connector.horizontal", title: "You need",
+                        detail: "A USB capture card (UVC) in the iPad's USB-C port, and an HDMI cable from your console to the card.")
+                #endif
             }
             .padding(16)
             .frame(width: 400)
@@ -254,17 +267,43 @@ private struct PermissionDenied: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        // macOS applies the change only after a restart and offers "Quit & Reopen" itself.
-        Screen(
-            art: .mark, title: "\(kind.name.uppercased()) ACCESS IS OFF", titleColor: Palette.tally,
-            message: "Turn on plugview in System Settings › Privacy & Security › \(kind.name.capitalized), then choose Quit & Reopen."
-        ) {
-            Button("Open System Settings") {
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(kind.settingsAnchor)") { openURL(url) }
+        #if os(iOS)
+            // iPadOS restarts the app itself when a privacy switch changes.
+            Screen(
+                art: .mark, title: "\(kind.name.uppercased()) ACCESS IS OFF", titleColor: Palette.tally,
+                message: "Turn on \(kind.name.capitalized) in Settings › Apps › plugview, then come back."
+            ) {
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+                .buttonStyle(BrandButtonStyle(isPrimary: true))
             }
-            .buttonStyle(BrandButtonStyle(isPrimary: true))
-        }
+        #else
+            // macOS applies the change only after a restart and offers "Quit & Reopen" itself.
+            Screen(
+                art: .mark, title: "\(kind.name.uppercased()) ACCESS IS OFF", titleColor: Palette.tally,
+                message: "Turn on plugview in System Settings › Privacy & Security › \(kind.name.capitalized), then choose Quit & Reopen."
+            ) {
+                Button("Open System Settings") {
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(kind.settingsAnchor)") { openURL(url) }
+                }
+                .buttonStyle(BrandButtonStyle(isPrimary: true))
+            }
+        #endif
     }
+}
+
+/// Words that differ between the Mac and the iPad.
+private enum Platform {
+    #if os(iOS)
+        static let name = "iPadOS"
+        static let portName = "the USB-C port"
+        static let deviceOwner = "the iPad's"
+    #else
+        static let name = "macOS"
+        static let portName = "a USB port"
+        static let deviceOwner = "your Mac's"
+    #endif
 }
 
 extension PermissionKind {

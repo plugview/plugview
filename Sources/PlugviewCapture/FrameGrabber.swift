@@ -138,8 +138,3 @@ final class FrameGrabber: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
         }
     }
 }
-
-/// One look at the signal: a frame arrived, with its brightest luma when the format allows reading it.
-public struct SignalSample: Sendable, Equatable {
-    public let maxLuma: Int?
-}

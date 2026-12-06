@@ -1,6 +1,4 @@
-import PlugviewCapture
 import PlugviewCore
-import PlugviewUI
 
 /// The signal watch for app launches (`spec/README.md`, "Signal watch and picture help").
 ///
@@ -8,15 +6,15 @@ import PlugviewUI
 /// meter. Frames that stop while the card is still connected show "No signal" and reopen the card in place, with the
 /// shared backoff; a black picture or silence since the start shows the console checklist once.
 ///
-/// Terminal launches never run it, so the command behaves exactly as v0.1.
+/// Terminal launches never run it, so the command behaves exactly as v0.1. The iPad app runs it on every start.
 @MainActor
-final class SignalMonitor {
+public final class SignalMonitor {
     /// Reopens the playing card in place; the monitor keeps watching and counting its tries.
-    var reopen: () async -> Void = {}
+    public var reopen: () async -> Void = {}
     /// True while the app is starting a card itself (a mode or device change): no sample is expected then.
-    var isStarting: () -> Bool = { false }
+    public var isStarting: () -> Bool = { false }
 
-    private let capture: CaptureSession
+    private let capture: any SignalSource
     private let controls: ControlsModel
     private var task: Task<Void, Never>?
     private var deviceName = ""
@@ -35,7 +33,7 @@ final class SignalMonitor {
     private static let soundLevel: Float = -70
     private static let interval = Duration.milliseconds(500)
 
-    init(capture: CaptureSession, controls: ControlsModel) {
+    public init(capture: any SignalSource, controls: ControlsModel) {
         self.capture = capture
         self.controls = controls
     }
@@ -43,7 +41,7 @@ final class SignalMonitor {
     /// Call after every successful start.
     ///
     /// A start the monitor asked for keeps its tries; any other starts afresh.
-    func didStart(deviceName: String, hasAudio: Bool) {
+    public func didStart(deviceName: String, hasAudio: Bool) {
         self.deviceName = deviceName
         self.hasAudio = hasAudio
         if isReopening {
@@ -56,7 +54,7 @@ final class SignalMonitor {
     }
 
     /// Call when nothing plays any more (unplugged, window closed, failed).
-    func stop() {
+    public func stop() {
         task?.cancel()
         task = nil
         isReopening = false

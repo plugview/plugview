@@ -23,7 +23,7 @@ public struct ControlsView: View {
 
             HStack(spacing: 10) {
                 VolumeTrack(percent: model.effectiveVolumePercent, onChange: model.setVolume)
-                Text("\(model.effectiveVolumePercent)%").monospacedDigit().frame(width: 34, alignment: .trailing)
+                Text("\(model.effectiveVolumePercent)%").monospacedDigit().frame(width: ControlMetrics.fontSize * 3, alignment: .trailing)
             }
             .padding(.leading, 6)
             .padding(.trailing, 10)
@@ -38,21 +38,28 @@ public struct ControlsView: View {
             if !model.modes.isEmpty { modeMenu }
             if model.devices.count > 1 { deviceMenu }
 
-            Button(action: model.toggleFullScreen) {
-                Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 18)
+            if let openSettings = model.openSettings {
+                Button(action: openSettings) {
+                    Image(systemName: "gearshape").frame(width: 18)
+                }
+                .buttonStyle(ControlButtonStyle())
+                .help("Settings")
+                .accessibilityLabel("Settings")
             }
-            .buttonStyle(ControlButtonStyle())
-            .help("Full Screen (F)")
-            .accessibilityLabel("Full Screen")
+
+            if model.canToggleFullScreen {
+                Button(action: model.toggleFullScreen) {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 18)
+                }
+                .buttonStyle(ControlButtonStyle())
+                .help("Full Screen (F)")
+                .accessibilityLabel("Full Screen")
+            }
         }
-        .font(BrandFonts.mono(12))
+        .font(BrandFonts.mono(ControlMetrics.fontSize))
         .foregroundStyle(Palette.bone)
         .padding(5)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
-        .background(Palette.cathode.opacity(0.6), in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.1)))
-        .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
-        .environment(\.colorScheme, .dark)
+        .panelChrome()
         .fixedSize()
     }
 
@@ -74,9 +81,22 @@ public struct ControlsView: View {
             Text(model.activeMode?.shortTitle ?? "Auto")
         }
         .buttonStyle(ControlButtonStyle())
-        .popover(isPresented: $model.isPickerOpen, arrowEdge: .top) {
-            ModePicker(model: model) { model.isPickerOpen = false }
-        }
+        #if os(iOS)
+            // A light panel above the bar rather than the system popover, whose heavy frame hides the picture.
+            .overlay(alignment: .bottom) {
+                if model.isPickerOpen {
+                    ModePicker(model: model) { model.isPickerOpen = false }
+                    .fixedSize()
+                    .offset(y: -(ControlMetrics.height + 18))
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)))
+                }
+            }
+            .animation(.snappy(duration: 0.2), value: model.isPickerOpen)
+        #else
+            .popover(isPresented: $model.isPickerOpen, arrowEdge: .top) {
+                ModePicker(model: model) { model.isPickerOpen = false }
+            }
+        #endif
         .help("Resolution and frame rate")
         .accessibilityLabel("Resolution and frame rate")
     }
@@ -116,8 +136,20 @@ struct DeviceMenuItems: View {
 }
 
 enum ControlMetrics {
-    /// The height of every control in the bar: a comfortable pointer target.
-    static let height: CGFloat = 32
+    #if os(iOS)
+        /// The height of every control in the bar: Apple's minimum touch target.
+        static let height: CGFloat = 44
+        static let fontSize: CGFloat = 14
+        static let volumeWidth: CGFloat = 160
+        /// Rows in the resolution panel.
+        static let minimumRowHeight: CGFloat = 44
+    #else
+        /// The height of every control in the bar: a comfortable pointer target.
+        static let height: CGFloat = 32
+        static let fontSize: CGFloat = 12
+        static let volumeWidth: CGFloat = 112
+        static let minimumRowHeight: CGFloat = 28
+    #endif
 }
 
 /// One rounded cell of the controls bar: lights up on hover and sinks a little while pressed.
@@ -152,7 +184,7 @@ private struct VolumeTrack: View {
     @State private var isHovered = false
     @State private var isDragging = false
 
-    private static let width: CGFloat = 112
+    private static let width = ControlMetrics.volumeWidth
 
     var body: some View {
         let isActive = isHovered || isDragging

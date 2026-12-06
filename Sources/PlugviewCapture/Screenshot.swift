@@ -20,14 +20,31 @@ enum Screenshot {
 
     static var directory: URL { URL.picturesDirectory.appending(path: "plugview", directoryHint: .isDirectory) }
 
-    /// Saves the frame as it looks on screen, with the same color fix when `expandsLimitedRange` is on.
-    static func save(_ pixelBuffer: CVPixelBuffer, expandsLimitedRange: Bool, at date: Date = .now) throws -> URL {
+    /// The frame as it looks on screen, with the same color fix when `expandsLimitedRange` is on.
+    static func image(of pixelBuffer: CVPixelBuffer, expandsLimitedRange: Bool) throws -> CGImage {
         var image = CIImage(cvPixelBuffer: pixelBuffer)
         if expandsLimitedRange { image = image.applyingFilter("CIColorMatrix", parameters: colorMatrixParameters) }
         guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
             let cgImage = CIContext().createCGImage(image, from: image.extent, format: .RGBA8, colorSpace: colorSpace)
         else { throw SaveError.cannotRender }
+        return cgImage
+    }
 
+    /// The frame as PNG data, for the iPad's photo library.
+    static func pngData(of pixelBuffer: CVPixelBuffer) throws -> Data {
+        let cgImage = try image(of: pixelBuffer, expandsLimitedRange: false)
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data as CFMutableData, UTType.png.identifier as CFString, 1, nil) else {
+            throw SaveError.cannotRender
+        }
+        CGImageDestinationAddImage(destination, cgImage, nil)
+        guard CGImageDestinationFinalize(destination) else { throw SaveError.cannotRender }
+        return data as Data
+    }
+
+    /// Saves the frame as it looks on screen, with the same color fix when `expandsLimitedRange` is on.
+    static func save(_ pixelBuffer: CVPixelBuffer, expandsLimitedRange: Bool, at date: Date = .now) throws -> URL {
+        let cgImage = try image(of: pixelBuffer, expandsLimitedRange: expandsLimitedRange)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
         let url = directory.appending(
