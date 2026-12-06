@@ -20,6 +20,8 @@ final class PlayerModel {
     let options = PlayerOptions()
     /// The settings sheet is open.
     var isShowingSettings = false
+    /// The instant replay movie on screen, while the replay view is open.
+    var replayURL: URL?
     @ObservationIgnored private lazy var signalMonitor = SignalMonitor(capture: capture, controls: controls)
     @ObservationIgnored private let settings = PlayerSettings()
     @ObservationIgnored private var isAudioGranted = false
@@ -29,6 +31,8 @@ final class PlayerModel {
     @ObservationIgnored private var hasCardAudio = false
     /// The playing card was started with the movie output attached (see `CaptureSession.start`).
     @ObservationIgnored private var isRecorderAttached = false
+    /// The playing card was started with instant replay on.
+    @ObservationIgnored private var isReplayAttached = false
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
     /// The simulator shows a test pattern instead of a card (see `SimulatorDemo`).
     private(set) var isDemo = false
@@ -40,6 +44,7 @@ final class PlayerModel {
         options.keepsScreenAwake = settings.keepsScreenAwake
         options.watchesSignal = settings.watchesSignal
         options.allowsRecording = settings.allowsRecording
+        options.keepsReplay = settings.keepsReplay
         capture.setRecordingFinishedHandler { [weak self] outcome in
             Task { @MainActor in self?.recordingDidFinish(outcome) }
         }
@@ -97,10 +102,11 @@ final class PlayerModel {
         settings.keepsScreenAwake = options.keepsScreenAwake
         settings.watchesSignal = options.watchesSignal
         settings.allowsRecording = options.allowsRecording
+        settings.keepsReplay = options.keepsReplay
         updateScreenAwake()
         guard case .playing(let device) = launcher.state else { return }
-        if options.allowsRecording != isRecorderAttached {
-            // The movie output is attached only at start, so the card restarts once to add or remove it.
+        if options.allowsRecording != isRecorderAttached || options.keepsReplay != isReplayAttached {
+            // Recording and replay are set up only at start, so the card restarts once to change them.
             Task { await attach(device) }
             return
         }
@@ -153,11 +159,14 @@ final class PlayerModel {
         do {
             if controls.recordingStartedAt != nil { capture.stopRecording() }
             let allowsRecording = options.allowsRecording
+            let keepsReplay = options.keepsReplay
             let active = try await capture.start(
                 videoID: device.uniqueID, mode: settings.modeChoice(forDevice: device.uniqueID), withAudio: isAudioGranted, volume: effectiveVolume,
-                allowsRecording: allowsRecording)
+                allowsRecording: allowsRecording, keepsReplay: keepsReplay)
             isRecorderAttached = allowsRecording
+            isReplayAttached = keepsReplay
             controls.canRecord = allowsRecording
+            controls.canReplay = keepsReplay
             send(.playbackStarted(device))
             controls.playingDeviceID = device.uniqueID
             refreshModes()
@@ -201,6 +210,7 @@ final class PlayerModel {
         controls.takeScreenshot = { [weak self] in self?.takeScreenshot() }
         controls.openSettings = { [weak self] in self?.isShowingSettings = true }
         controls.toggleRecording = { [weak self] in self?.toggleRecording() }
+        controls.showReplay = { [weak self] in self?.showReplay() }
         launcher.retry = { [weak self] in self?.refreshDevices() }
         signalMonitor.reopen = { [weak self] in await self?.reopenPlayingCard() }
         signalMonitor.isStarting = { [weak self] in self.map { $0.isAttaching || $0.isInterrupted } ?? false }
@@ -276,12 +286,48 @@ final class PlayerModel {
         }
     }
 
-    private func recordingDidFinish(_ outcome: RecordingOutcome) {
-        controls.recordingStartedAt = nil
+    private func showReplay() {
+        guard isPlaying, isReplayAttached, replayURL == nil else { return }
+        Task {
+            do {
+                let url = try await capture.exportReplay()
+                // The live sound would play over the replay's.
+                capture.setVolume(0)
+                replayURL = url
+            } catch {
+                appLog.error("replay failed: \(String(describing: error), privacy: .public)")
+                controls.toast = Toast(symbol: "exclamationmark.triangle", message: "No replay: \(error)", isWarning: true)
+            }
+        }
+    }
+
+    /// Saves the replay on screen; the replay view stays open so it can still be watched.
+    func saveReplay() async {
+        guard let url = replayURL else { return }
+        // Photos moves the file, so it gets its own copy and the open player keeps playing.
+        let copy = URL.temporaryDirectory.appending(path: "plugview replay \(UUID().uuidString).mov")
+        do {
+            try FileManager.default.copyItem(at: url, to: copy)
+        } catch {
+            controls.toast = Toast(symbol: "exclamationmark.triangle", message: "Could not save the replay", isWarning: true)
+            return
+        }
+        recordingDidFinish(await capture.saveMovie(copy), isReplay: true)
+    }
+
+    func closeReplay() {
+        if let replayURL { try? FileManager.default.removeItem(at: replayURL) }
+        replayURL = nil
+        capture.setVolume(effectiveVolume)
+    }
+
+    private func recordingDidFinish(_ outcome: RecordingOutcome, isReplay: Bool = false) {
+        if !isReplay { controls.recordingStartedAt = nil }
         switch outcome {
         case .savedToPhotos(let stoppedForStorage):
+            let what = isReplay ? "Replay" : "Recording"
             controls.toast = Toast(
-                symbol: "checkmark.circle", message: stoppedForStorage ? "iPad almost full: recording saved to Photos" : "Recording saved to Photos")
+                symbol: "checkmark.circle", message: stoppedForStorage ? "iPad almost full: recording saved to Photos" : "\(what) saved to Photos")
         case .savedToFiles(let fileName):
             controls.toast = Toast(symbol: "folder", message: "Photos refused it: saved in Files › plugview › Recordings (\(fileName))", isWarning: true)
         case .failed(let reason):
@@ -303,6 +349,8 @@ final class PlayerModel {
         signalMonitor.stop()
         controls.playingDeviceID = nil
         controls.canRecord = false
+        controls.canReplay = false
+        if replayURL != nil { closeReplay() }
         options.cardDetails = []
         updateScreenAwake()
     }
@@ -354,7 +402,7 @@ final class PlayerModel {
             case .readyOne: launcher.state = .ready([card])
             case .failed: launcher.state = .failed(CaptureFailure(deviceName: card.name, reason: "the card sent no frame within a second"))
             case .denied: launcher.state = .permissionDenied(.camera)
-            case .playing, .picker, .noSignal, .blackPicture, .noSound, .fill, .muted, .settings, .retro, .recording:
+            case .playing, .picker, .noSignal, .blackPicture, .noSound, .fill, .muted, .settings, .retro, .recording, .replay:
                 launcher.state = .playing(card)
             }
             switch demo {
@@ -367,8 +415,20 @@ final class PlayerModel {
             case .fill: options.isFilling = true
             case .muted: controls.isMuted = true
             case .settings: isShowingSettings = true
+            case .replay:
+                Task {
+                    do {
+                        appLog.notice("demo replay: encoding")
+                        replayURL = try await DemoReplay.makeMovie()
+                        appLog.notice("demo replay: ready")
+                    } catch {
+                        appLog.error("demo replay failed: \(String(describing: error), privacy: .public)")
+                        controls.toast = Toast(symbol: "exclamationmark.triangle", message: "Demo replay failed: \(error)", isWarning: true)
+                    }
+                }
             case .recording:
                 controls.canRecord = true
+                controls.canReplay = true
                 controls.recordingStartedAt = .now.addingTimeInterval(-74)
             case .retro: options.aspect = .standard4x3
             case .welcome, .ready, .readyOne, .failed, .denied: break

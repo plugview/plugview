@@ -90,6 +90,11 @@ public struct SettingsView: View {
                 detail:
                     "Adds a record button to the controls. Videos go to Photos in HEVC with the card's sound. Off keeps the picture path as light as possible.",
                 isOn: $options.allowsRecording)
+            Divider().overlay(Palette.line)
+            SettingsToggle(
+                title: "Instant replay",
+                detail: "Keeps the last 30 seconds so you can watch or save a moment after it happens. Encodes every frame while on, which uses more battery.",
+                isOn: $options.keepsReplay)
         }
     }
 

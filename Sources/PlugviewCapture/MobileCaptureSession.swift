@@ -18,6 +18,7 @@
         private let grabber = FrameGrabber()
         private let audio = AudioPlayback()
         private let recorder = MovieRecorder()
+        private let replay = ReplayBuffer()
 
         public init() {
             // Our AVAudioSession setup (USB input, speaker output) must not be replaced by the session's own.
@@ -28,15 +29,18 @@
         /// audio when `withAudio` is true; never falls back to the iPad's own microphone.
         ///
         /// `allowsRecording` attaches the movie output for the whole session (opt-in: one more output on the card),
-        /// so starting a recording later never reconfigures the running session.
-        public func start(videoID: String, mode: ModeChoice? = nil, withAudio: Bool, volume: Float, allowsRecording: Bool = false) async throws
-            -> ActiveCapture
-        {
+        /// so starting a recording later never reconfigures the running session. `keepsReplay` encodes every frame
+        /// into the instant replay (opt-in).
+        public func start(
+            videoID: String, mode: ModeChoice? = nil, withAudio: Bool, volume: Float, allowsRecording: Bool = false, keepsReplay: Bool = false
+        ) async throws -> ActiveCapture {
             try await withCheckedThrowingContinuation { continuation in
                 queue.async {
                     continuation.resume(
                         with: Result {
-                            try self.startOnQueue(videoID: videoID, mode: mode, withAudio: withAudio, volume: volume, allowsRecording: allowsRecording)
+                            try self.startOnQueue(
+                                videoID: videoID, mode: mode, withAudio: withAudio, volume: volume, allowsRecording: allowsRecording,
+                                keepsReplay: keepsReplay)
                         })
                 }
             }
@@ -58,12 +62,25 @@
             queue.async { self.recorder.output.stopRecording() }
         }
 
+        /// Writes the last 30 seconds to a temporary movie for the replay screen.
+        public func exportReplay() async throws -> URL {
+            let url = URL.temporaryDirectory.appending(path: "plugview replay \(UUID().uuidString).mov")
+            try await replay.exportMovie(to: url)
+            return url
+        }
+
+        /// Moves a movie (a replay) into Photos, or into Files when Photos refuses it.
+        public func saveMovie(_ url: URL) async -> RecordingOutcome {
+            await MovieRecorder.keep(url, stoppedForStorage: false)
+        }
+
         public func stop() {
             queue.async {
                 // Finishes the file first; stopping the session would also end it, but as an interruption.
                 self.recorder.output.stopRecording()
                 self.session.stopRunning()
                 self.audio.stop()
+                self.setReplayTaps(isOn: false)
                 self.removeInputsAndOutputs()
             }
         }
@@ -95,9 +112,9 @@
             audio.setVolume(volume)
         }
 
-        private func startOnQueue(videoID: String, mode choice: ModeChoice?, withAudio: Bool, volume: Float, allowsRecording: Bool) throws
-            -> ActiveCapture
-        {
+        private func startOnQueue(
+            videoID: String, mode choice: ModeChoice?, withAudio: Bool, volume: Float, allowsRecording: Bool, keepsReplay: Bool
+        ) throws -> ActiveCapture {
             guard let device = AVCaptureDevice(uniqueID: videoID) else { throw CaptureError.deviceUnavailable(id: videoID) }
 
             session.beginConfiguration()
@@ -115,6 +132,7 @@
                 // Locked until the session runs, or startRunning() resets the frame rate (see lockFormat).
                 mode = try device.lockFormat(choice: choice)
                 grabber.setDecodesFrames(mode.encoding == .compressed)
+                setReplayTaps(isOn: keepsReplay)
                 audioName = withAudio ? attachCardAudio(volume: volume) : nil
                 if allowsRecording { attachRecorder() }
             } catch {
@@ -155,6 +173,18 @@
             } catch {
                 captureLog.error("card audio failed: \(String(describing: error), privacy: .public)")
                 return nil
+            }
+        }
+
+        private func setReplayTaps(isOn: Bool) {
+            if !isOn { replay.reset() }
+            let replay = replay
+            if isOn {
+                grabber.setFrameTap { replay.appendVideo($0) }
+                audio.setReplay(replay)
+            } else {
+                grabber.setFrameTap(nil)
+                audio.setReplay(nil)
             }
         }
 
@@ -206,11 +236,16 @@
         private let engine = AVAudioEngine()
         private let player = AVAudioPlayerNode()
         private var converter: AVAudioConverter?
+        private var replay: ReplayBuffer?
 
         override init() {
             super.init()
             engine.attach(player)
             output.setSampleBufferDelegate(self, queue: queue)
+        }
+
+        func setReplay(_ replay: ReplayBuffer?) {
+            queue.async { self.replay = replay }
         }
 
         func setVolume(_ volume: Float) {
@@ -227,6 +262,7 @@
 
         func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
             guard let pcm = Self.pcmBuffer(from: sampleBuffer), let playable = convertedForPlayback(pcm) else { return }
+            replay?.appendAudio(playable, at: sampleBuffer.presentationTimeStamp)
             if !engine.isRunning {
                 engine.connect(player, to: engine.mainMixerNode, format: playable.format)
                 do {

@@ -33,5 +33,6 @@ let package = Package(
         ),
         .testTarget(name: "PlugviewCoreTests", dependencies: ["PlugviewCore"], swiftSettings: strictSettings),
         .testTarget(name: "PlugviewUITests", dependencies: ["PlugviewUI"], swiftSettings: strictSettings),
+        .testTarget(name: "PlugviewCaptureTests", dependencies: ["PlugviewCapture"], swiftSettings: strictSettings),
     ]
 )

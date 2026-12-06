@@ -78,7 +78,7 @@
         }
 
         /// Moves the file into Photos, or into the app's Files folder when Photos refuses it.
-        private static func keep(_ url: URL, stoppedForStorage: Bool) async -> RecordingOutcome {
+        static func keep(_ url: URL, stoppedForStorage: Bool) async -> RecordingOutcome {
             do {
                 guard await PHPhotoLibrary.requestAuthorization(for: .addOnly) == .authorized else { throw ScreenshotError.photosAccessDenied }
                 try await PHPhotoLibrary.shared().performChanges {

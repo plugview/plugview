@@ -35,6 +35,15 @@ public struct ControlsView: View {
             .help("Screenshot (S)")
             .accessibilityLabel("Screenshot")
 
+            if model.canReplay {
+                Button(action: model.showReplay) {
+                    Image(systemName: "gobackward.30").frame(width: 18)
+                }
+                .buttonStyle(ControlButtonStyle())
+                .help("Instant replay")
+                .accessibilityLabel("Replay the last 30 seconds")
+            }
+
             if model.canRecord { recordButton }
 
             if !model.modes.isEmpty { modeMenu }

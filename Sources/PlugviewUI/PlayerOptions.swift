@@ -19,6 +19,8 @@ public final class PlayerOptions {
     public var watchesSignal = true
     /// The controls bar offers recording; the card plays with one more output while it is on.
     public var allowsRecording = false
+    /// The last 30 seconds are kept for instant replay; every frame is encoded while it is on.
+    public var keepsReplay = false
     /// Facts about the playing card for the settings sheet; empty while nothing plays.
     public var cardDetails: [CardDetail] = []
 

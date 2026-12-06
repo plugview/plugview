@@ -43,6 +43,9 @@ public final class ControlsModel {
     /// When the current recording started; `nil` while not recording.
     public var recordingStartedAt: Date?
     public var toggleRecording: () -> Void = {}
+    /// The bar shows an instant replay button (the iPad, when replay is on in Settings).
+    public var canReplay = false
+    public var showReplay: () -> Void = {}
     /// Opens the settings sheet; the bar shows a settings button only when set (the iPad).
     public var openSettings: (() -> Void)?
 

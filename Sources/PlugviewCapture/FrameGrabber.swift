@@ -28,6 +28,8 @@ final class FrameGrabber: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
     private var waiters: [@Sendable (Grab) -> Void] = []
     /// Counts grabs, so a timeout left over from an earlier grab never ends a later one.
     private var grabCount = 0
+    /// Sees every frame while set (instant replay); `nil` leaves the display path exactly as without it.
+    private var frameTap: (@Sendable (CMSampleBuffer) -> Void)?
 
     override init() {
         super.init()
@@ -89,7 +91,13 @@ final class FrameGrabber: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
         }
     }
 
+    /// Hands every frame to `tap` from now on, or stops when `nil`.
+    func setFrameTap(_ tap: (@Sendable (CMSampleBuffer) -> Void)?) {
+        queue.async { self.frameTap = tap }
+    }
+
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        frameTap?(sampleBuffer)
         // Most frames: nobody asked, drop it at once.
         guard !waiters.isEmpty else { return }
         finish(with: CMSampleBufferGetImageBuffer(sampleBuffer).map(Grab.frame) ?? .undecodedFrame)

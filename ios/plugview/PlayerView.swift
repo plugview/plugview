@@ -43,6 +43,11 @@ struct PlayerView: View {
         .sheet(isPresented: $model.isShowingSettings, onDismiss: model.settingsDidClose) {
             SettingsView(options: model.options) { model.isShowingSettings = false }
         }
+        .fullScreenCover(isPresented: Binding(get: { model.replayURL != nil }, set: { if !$0 { model.closeReplay() } })) {
+            if let url = model.replayURL {
+                ReplayView(url: url, onSave: model.saveReplay, onClose: model.closeReplay)
+            }
+        }
         .task { await model.start() }
         .onChange(of: model.isPlaying) { _, isPlaying in isPlaying ? showControls() : hideControls() }
         .onChange(of: model.controls.isPickerOpen) { _, isOpen in if !isOpen { showControls() } }

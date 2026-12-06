@@ -58,6 +58,11 @@ struct PlayerSettings {
         nonmutating set { defaults.set(newValue, forKey: Key.allowsRecording) }
     }
 
+    var keepsReplay: Bool {
+        get { defaults.bool(forKey: Key.keepsReplay) }
+        nonmutating set { defaults.set(newValue, forKey: Key.keepsReplay) }
+    }
+
     /// The first-run screen was seen; later launches go straight to the permission prompts or the card.
     var hasSeenWelcome: Bool {
         get { defaults.bool(forKey: Key.hasSeenWelcome) }
@@ -87,5 +92,6 @@ struct PlayerSettings {
         static let watchesSignal = "WatchesSignal"
         static let hasSeenWelcome = "HasSeenWelcome"
         static let allowsRecording = "AllowsRecording"
+        static let keepsReplay = "KeepsReplay"
     }
 }
