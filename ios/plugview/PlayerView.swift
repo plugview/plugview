@@ -78,7 +78,12 @@ struct PlayerView: View {
 
     private var overlay: some View {
         VStack {
-            ToastView(model: model.controls)
+            ZStack(alignment: .topLeading) {
+                ToastView(model: model.controls).frame(maxWidth: .infinity)
+                if let startedAt = model.controls.recordingStartedAt, !areControlsVisible {
+                    RecordingBadge(startedAt: startedAt).padding(.leading, 22).transition(.opacity)
+                }
+            }
             Spacer()
             ControlsView(model: model.controls)
                 .opacity(areControlsVisible ? 1 : 0)

@@ -17,6 +17,7 @@
         private let queue = DispatchQueue(label: "plugview.capture-session", qos: .userInteractive)
         private let grabber = FrameGrabber()
         private let audio = AudioPlayback()
+        private let recorder = MovieRecorder()
 
         public init() {
             // Our AVAudioSession setup (USB input, speaker output) must not be replaced by the session's own.
@@ -25,16 +26,42 @@
 
         /// Starts the video device in `mode` (the best mode when `nil` or no longer offered), with the card's USB
         /// audio when `withAudio` is true; never falls back to the iPad's own microphone.
-        public func start(videoID: String, mode: ModeChoice? = nil, withAudio: Bool, volume: Float) async throws -> ActiveCapture {
+        ///
+        /// `allowsRecording` attaches the movie output for the whole session (opt-in: one more output on the card),
+        /// so starting a recording later never reconfigures the running session.
+        public func start(videoID: String, mode: ModeChoice? = nil, withAudio: Bool, volume: Float, allowsRecording: Bool = false) async throws
+            -> ActiveCapture
+        {
             try await withCheckedThrowingContinuation { continuation in
                 queue.async {
-                    continuation.resume(with: Result { try self.startOnQueue(videoID: videoID, mode: mode, withAudio: withAudio, volume: volume) })
+                    continuation.resume(
+                        with: Result {
+                            try self.startOnQueue(videoID: videoID, mode: mode, withAudio: withAudio, volume: volume, allowsRecording: allowsRecording)
+                        })
                 }
             }
         }
 
+        /// Called once per recording when it ends (stopped, unplugged, interrupted or out of storage), on any queue.
+        public func setRecordingFinishedHandler(_ handler: @escaping @Sendable (RecordingOutcome) -> Void) {
+            recorder.setFinishedHandler(handler)
+        }
+
+        /// Starts recording what is on screen, with the card's sound, to a temporary file that goes to Photos at the end.
+        public func startRecording() async throws {
+            try await withCheckedThrowingContinuation { continuation in
+                queue.async { continuation.resume(with: Result { try self.recorder.start() }) }
+            }
+        }
+
+        public func stopRecording() {
+            queue.async { self.recorder.output.stopRecording() }
+        }
+
         public func stop() {
             queue.async {
+                // Finishes the file first; stopping the session would also end it, but as an interruption.
+                self.recorder.output.stopRecording()
                 self.session.stopRunning()
                 self.audio.stop()
                 self.removeInputsAndOutputs()
@@ -68,7 +95,9 @@
             audio.setVolume(volume)
         }
 
-        private func startOnQueue(videoID: String, mode choice: ModeChoice?, withAudio: Bool, volume: Float) throws -> ActiveCapture {
+        private func startOnQueue(videoID: String, mode choice: ModeChoice?, withAudio: Bool, volume: Float, allowsRecording: Bool) throws
+            -> ActiveCapture
+        {
             guard let device = AVCaptureDevice(uniqueID: videoID) else { throw CaptureError.deviceUnavailable(id: videoID) }
 
             session.beginConfiguration()
@@ -87,6 +116,7 @@
                 mode = try device.lockFormat(choice: choice)
                 grabber.setDecodesFrames(mode.encoding == .compressed)
                 audioName = withAudio ? attachCardAudio(volume: volume) : nil
+                if allowsRecording { attachRecorder() }
             } catch {
                 session.commitConfiguration()
                 throw error
@@ -125,6 +155,18 @@
             } catch {
                 captureLog.error("card audio failed: \(String(describing: error), privacy: .public)")
                 return nil
+            }
+        }
+
+        /// The movie output, in HEVC when the iPad offers it; recording still works without it, in H.264.
+        private func attachRecorder() {
+            guard session.canAddOutput(recorder.output) else {
+                captureLog.error("movie output cannot be added")
+                return
+            }
+            session.addOutput(recorder.output)
+            if let connection = recorder.output.connection(with: .video), recorder.output.availableVideoCodecTypes.contains(.hevc) {
+                recorder.output.setOutputSettings([AVVideoCodecKey: AVVideoCodecType.hevc], for: connection)
             }
         }
 

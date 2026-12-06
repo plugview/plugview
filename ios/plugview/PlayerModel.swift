@@ -27,6 +27,8 @@ final class PlayerModel {
     /// iPadOS paused the session (the app went to the background, or another app took the camera).
     @ObservationIgnored private var isInterrupted = false
     @ObservationIgnored private var hasCardAudio = false
+    /// The playing card was started with the movie output attached (see `CaptureSession.start`).
+    @ObservationIgnored private var isRecorderAttached = false
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
     /// The simulator shows a test pattern instead of a card (see `SimulatorDemo`).
     private(set) var isDemo = false
@@ -37,6 +39,10 @@ final class PlayerModel {
         options.playsOnConnect = settings.playsOnConnect
         options.keepsScreenAwake = settings.keepsScreenAwake
         options.watchesSignal = settings.watchesSignal
+        options.allowsRecording = settings.allowsRecording
+        capture.setRecordingFinishedHandler { [weak self] outcome in
+            Task { @MainActor in self?.recordingDidFinish(outcome) }
+        }
     }
 
     var isPlaying: Bool {
@@ -90,8 +96,14 @@ final class PlayerModel {
         settings.playsOnConnect = options.playsOnConnect
         settings.keepsScreenAwake = options.keepsScreenAwake
         settings.watchesSignal = options.watchesSignal
+        settings.allowsRecording = options.allowsRecording
         updateScreenAwake()
         guard case .playing(let device) = launcher.state else { return }
+        if options.allowsRecording != isRecorderAttached {
+            // The movie output is attached only at start, so the card restarts once to add or remove it.
+            Task { await attach(device) }
+            return
+        }
         if options.watchesSignal {
             signalMonitor.didStart(deviceName: device.name, hasAudio: hasCardAudio)
         } else {
@@ -139,8 +151,13 @@ final class PlayerModel {
         defer { isAttaching = false }
         let isFreshStart = !isPlaying
         do {
+            if controls.recordingStartedAt != nil { capture.stopRecording() }
+            let allowsRecording = options.allowsRecording
             let active = try await capture.start(
-                videoID: device.uniqueID, mode: settings.modeChoice(forDevice: device.uniqueID), withAudio: isAudioGranted, volume: effectiveVolume)
+                videoID: device.uniqueID, mode: settings.modeChoice(forDevice: device.uniqueID), withAudio: isAudioGranted, volume: effectiveVolume,
+                allowsRecording: allowsRecording)
+            isRecorderAttached = allowsRecording
+            controls.canRecord = allowsRecording
             send(.playbackStarted(device))
             controls.playingDeviceID = device.uniqueID
             refreshModes()
@@ -183,6 +200,7 @@ final class PlayerModel {
         controls.selectMode = { [weak self] choice in self?.selectMode(choice) }
         controls.takeScreenshot = { [weak self] in self?.takeScreenshot() }
         controls.openSettings = { [weak self] in self?.isShowingSettings = true }
+        controls.toggleRecording = { [weak self] in self?.toggleRecording() }
         launcher.retry = { [weak self] in self?.refreshDevices() }
         signalMonitor.reopen = { [weak self] in await self?.reopenPlayingCard() }
         signalMonitor.isStarting = { [weak self] in self.map { $0.isAttaching || $0.isInterrupted } ?? false }
@@ -241,6 +259,36 @@ final class PlayerModel {
         }
     }
 
+    private func toggleRecording() {
+        guard isPlaying, isRecorderAttached else { return }
+        if controls.recordingStartedAt != nil {
+            capture.stopRecording()
+            return
+        }
+        Task {
+            do {
+                try await capture.startRecording()
+                controls.recordingStartedAt = .now
+            } catch {
+                appLog.error("recording failed to start: \(String(describing: error), privacy: .public)")
+                controls.toast = Toast(symbol: "exclamationmark.triangle", message: "Could not record: \(error)", isWarning: true)
+            }
+        }
+    }
+
+    private func recordingDidFinish(_ outcome: RecordingOutcome) {
+        controls.recordingStartedAt = nil
+        switch outcome {
+        case .savedToPhotos(let stoppedForStorage):
+            controls.toast = Toast(
+                symbol: "checkmark.circle", message: stoppedForStorage ? "iPad almost full: recording saved to Photos" : "Recording saved to Photos")
+        case .savedToFiles(let fileName):
+            controls.toast = Toast(symbol: "folder", message: "Photos refused it: saved in Files › plugview › Recordings (\(fileName))", isWarning: true)
+        case .failed(let reason):
+            controls.toast = Toast(symbol: "exclamationmark.triangle", message: "Recording lost: \(reason)", isWarning: true)
+        }
+    }
+
     private func warnAboutMissingSound() {
         controls.toast = Toast(symbol: "speaker.slash", message: "No sound: microphone access is off", actionTitle: "Settings", isWarning: true) {
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
@@ -254,6 +302,7 @@ final class PlayerModel {
         if isPlaying { return }
         signalMonitor.stop()
         controls.playingDeviceID = nil
+        controls.canRecord = false
         options.cardDetails = []
         updateScreenAwake()
     }
@@ -305,7 +354,7 @@ final class PlayerModel {
             case .readyOne: launcher.state = .ready([card])
             case .failed: launcher.state = .failed(CaptureFailure(deviceName: card.name, reason: "the card sent no frame within a second"))
             case .denied: launcher.state = .permissionDenied(.camera)
-            case .playing, .picker, .noSignal, .blackPicture, .noSound, .fill, .muted, .settings, .retro:
+            case .playing, .picker, .noSignal, .blackPicture, .noSound, .fill, .muted, .settings, .retro, .recording:
                 launcher.state = .playing(card)
             }
             switch demo {
@@ -318,6 +367,9 @@ final class PlayerModel {
             case .fill: options.isFilling = true
             case .muted: controls.isMuted = true
             case .settings: isShowingSettings = true
+            case .recording:
+                controls.canRecord = true
+                controls.recordingStartedAt = .now.addingTimeInterval(-74)
             case .retro: options.aspect = .standard4x3
             case .welcome, .ready, .readyOne, .failed, .denied: break
             }

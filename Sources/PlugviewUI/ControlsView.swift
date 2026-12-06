@@ -35,6 +35,8 @@ public struct ControlsView: View {
             .help("Screenshot (S)")
             .accessibilityLabel("Screenshot")
 
+            if model.canRecord { recordButton }
+
             if !model.modes.isEmpty { modeMenu }
             if model.devices.count > 1 { deviceMenu }
 
@@ -72,6 +74,20 @@ public struct ControlsView: View {
         case 34..<67: "speaker.wave.2.fill"
         default: "speaker.wave.3.fill"
         }
+    }
+
+    private var recordButton: some View {
+        Button(action: model.toggleRecording) {
+            HStack(spacing: 7) {
+                Image(systemName: model.recordingStartedAt == nil ? "record.circle" : "stop.fill")
+                    .foregroundStyle(model.recordingStartedAt == nil ? Palette.bone : Palette.tally)
+                    .frame(width: 18)
+                if let startedAt = model.recordingStartedAt { RecordingTime(startedAt: startedAt) }
+            }
+        }
+        .buttonStyle(ControlButtonStyle())
+        .help(model.recordingStartedAt == nil ? "Record" : "Stop recording")
+        .accessibilityLabel(model.recordingStartedAt == nil ? "Record" : "Stop recording")
     }
 
     private var modeMenu: some View {

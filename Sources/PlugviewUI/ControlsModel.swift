@@ -38,6 +38,11 @@ public final class ControlsModel {
     public var selectMode: (ModeChoice?) -> Void = { _ in }
     public var setExpandsLimitedRange: (Bool) -> Void = { _ in }
     public var takeScreenshot: () -> Void = {}
+    /// The bar shows a record button (the iPad, when recording is on in Settings).
+    public var canRecord = false
+    /// When the current recording started; `nil` while not recording.
+    public var recordingStartedAt: Date?
+    public var toggleRecording: () -> Void = {}
     /// Opens the settings sheet; the bar shows a settings button only when set (the iPad).
     public var openSettings: (() -> Void)?
 

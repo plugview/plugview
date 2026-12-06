@@ -7,7 +7,7 @@
     ///
     /// `xcrun simctl launch <device> app.plugview.plugview.ipad -demo picker`
     enum SimulatorDemo: String, CaseIterable {
-        case welcome, ready, readyOne, failed, denied, playing, picker, noSignal, blackPicture, noSound, fill, muted, settings, retro
+        case welcome, ready, readyOne, failed, denied, playing, picker, noSignal, blackPicture, noSound, fill, muted, settings, retro, recording
 
         static var requested: SimulatorDemo? {
             let arguments = ProcessInfo.processInfo.arguments

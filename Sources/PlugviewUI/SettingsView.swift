@@ -20,6 +20,7 @@ public struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 28) {
                     pictureSection
                     playbackSection
+                    recordingSection
                     if !options.cardDetails.isEmpty { cardSection }
                     aboutSection
                 }
@@ -79,6 +80,16 @@ public struct SettingsView: View {
             SettingsToggle(
                 title: "Signal help", detail: "Reconnects when the picture stops, and says what to check when the picture or sound is missing.",
                 isOn: $options.watchesSignal)
+        }
+    }
+
+    private var recordingSection: some View {
+        SettingsSection(title: "RECORDING") {
+            SettingsToggle(
+                title: "Record button",
+                detail:
+                    "Adds a record button to the controls. Videos go to Photos in HEVC with the card's sound. Off keeps the picture path as light as possible.",
+                isOn: $options.allowsRecording)
         }
     }
 

@@ -17,6 +17,8 @@ public final class PlayerOptions {
     public var keepsScreenAwake = true
     /// The signal watch: "No signal" and reopening, plus the console checklist when the picture or sound is missing.
     public var watchesSignal = true
+    /// The controls bar offers recording; the card plays with one more output while it is on.
+    public var allowsRecording = false
     /// Facts about the playing card for the settings sheet; empty while nothing plays.
     public var cardDetails: [CardDetail] = []
 
