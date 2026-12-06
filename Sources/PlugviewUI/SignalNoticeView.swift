@@ -47,6 +47,18 @@ public struct SignalNoticeView: View {
         }
         .animation(.easeOut(duration: 0.25), value: model.signalNotice)
         .environment(\.colorScheme, .dark)
+        .onChange(of: model.signalNotice) { _, notice in
+            if let notice { AccessibilityNotification.Announcement(Self.announcement(for: notice)).post() }
+        }
+    }
+
+    /// What VoiceOver says when a notice appears: its title and first sentence; the checklist is there to read.
+    static func announcement(for notice: SignalNotice) -> String {
+        switch notice {
+        case .noSignal(let deviceName, _): "\(localized("No signal")). \(localized("\(deviceName) stopped sending a picture. Reconnecting…"))"
+        case .blackPicture: "\(localized("Black picture")). \(localized("The card sends a black picture. Usually the console's HDCP protection:"))"
+        case .noGameSound: "\(localized("No game sound")). \(localized("The card sends silence. The console may be sending surround or Dolby sound:"))"
+        }
     }
 
     @ViewBuilder private func content(for notice: SignalNotice) -> some View {
@@ -72,13 +84,22 @@ public struct SignalNoticeView: View {
     }
 
     private func panel(title: String, message: String, checklist: [String], isDismissible: Bool = false) -> some View {
+        // Scrolls only when a large text size makes it taller than the screen.
+        ViewThatFits(in: .vertical) {
+            panelCard(title: title, message: message, checklist: checklist, isDismissible: isDismissible)
+            ScrollView { panelCard(title: title, message: message, checklist: checklist, isDismissible: isDismissible) }
+        }
+    }
+
+    private func panelCard(title: String, message: String, checklist: [String], isDismissible: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(BrandFonts.mono(14)).tracking(1.5).foregroundStyle(Palette.signal)
-            Text(message).font(BrandFonts.sans(15)).foregroundStyle(Palette.bone).fixedSize(horizontal: false, vertical: true)
+            Text(title).font(BrandFonts.mono(14, relativeTo: .headline)).tracking(1.5).foregroundStyle(Palette.signal)
+                .accessibilityAddTraits(.isHeader)
+            Text(message).font(BrandFonts.sans(15, relativeTo: .body)).foregroundStyle(Palette.bone).fixedSize(horizontal: false, vertical: true)
             ForEach(checklist, id: \.self) { line in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Circle().fill(Palette.signal).frame(width: 5, height: 5).alignmentGuide(.firstTextBaseline) { $0[.bottom] + 4 }
-                    Text(line).font(BrandFonts.sans(13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    Text(line).font(BrandFonts.sans(13, relativeTo: .footnote)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                 }
             }
             if isDismissible {

@@ -41,6 +41,7 @@ public struct SettingsView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(localized("Done"), action: onDone).font(BrandFonts.mono(14, .medium)).foregroundStyle(Palette.signal)
+                        .keyboardShortcut(.cancelAction)
                 }
             }
         }
@@ -54,13 +55,14 @@ public struct SettingsView: View {
     private var pictureSection: some View {
         SettingsSection(title: localized("PICTURE")) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(localized("Shape")).font(BrandFonts.sans(15, .semibold))
+                Text(localized("Shape")).font(BrandFonts.sans(15, .semibold, relativeTo: .body))
                 HStack(spacing: 8) {
                     ForEach(AspectPreset.allCases, id: \.self) { preset in
                         AspectChip(preset: preset, isSelected: options.aspect == preset) { options.aspect = preset }
                     }
                 }
-                Text(localized(english: options.aspect.detail)).font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
+                Text(localized(english: options.aspect.detail)).font(BrandFonts.mono(11, relativeTo: .caption)).foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(14)
             #if os(iOS)
@@ -110,9 +112,10 @@ public struct SettingsView: View {
             ForEach(Array(options.cardDetails.enumerated()), id: \.element.id) { index, detail in
                 if index > 0 { Divider().overlay(Palette.line) }
                 HStack {
-                    Text(detail.label).font(BrandFonts.sans(15))
+                    Text(detail.label).font(BrandFonts.sans(15, relativeTo: .body))
                     Spacer(minLength: 12)
-                    Text(detail.value).font(BrandFonts.mono(12, .medium)).foregroundStyle(Palette.muted).multilineTextAlignment(.trailing)
+                    Text(detail.value).font(BrandFonts.mono(12, .medium, relativeTo: .footnote)).foregroundStyle(Palette.muted)
+                        .multilineTextAlignment(.trailing)
                 }
                 .padding(14)
                 .accessibilityElement(children: .combine)
@@ -125,12 +128,13 @@ public struct SettingsView: View {
             HStack {
                 MarkView().frame(width: 34)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("plugview").font(BrandFonts.mono(15, .medium))
-                    Text(localized("Version \(plugviewVersion)")).font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
+                    Text("plugview").font(BrandFonts.mono(15, .medium, relativeTo: .body))
+                    Text(localized("Version \(plugviewVersion)")).font(BrandFonts.mono(11, relativeTo: .caption)).foregroundStyle(Palette.muted)
                 }
                 Spacer()
             }
             .padding(14)
+            .accessibilityElement(children: .combine)
             Divider().overlay(Palette.line)
             SettingsLink(title: localized("Guide"), url: Links.guide)
             Divider().overlay(Palette.line)
@@ -148,7 +152,8 @@ private struct SettingsSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(BrandFonts.mono(11, .medium)).tracking(1.6).foregroundStyle(Palette.muted).padding(.leading, 4)
+            Text(title).font(BrandFonts.mono(11, .medium, relativeTo: .caption)).tracking(1.6).foregroundStyle(Palette.muted).padding(.leading, 4)
+                .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 0) { content() }
                 .background(Palette.raised, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.line))
@@ -164,12 +169,15 @@ private struct SettingsToggle: View {
     var body: some View {
         Toggle(isOn: $isOn) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(BrandFonts.sans(15, .semibold))
-                Text(detail).font(BrandFonts.sans(13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(BrandFonts.sans(15, .semibold, relativeTo: .body))
+                Text(detail).font(BrandFonts.sans(13, relativeTo: .footnote)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
         .toggleStyle(.switch)
         .tint(Palette.signal)
+        // Named on the switch itself: the Mac's switch style leaves it unnamed otherwise.
+        .accessibilityLabel(title)
+        .accessibilityHint(detail)
         .padding(14)
     }
 }
@@ -181,9 +189,10 @@ private struct SettingsLink: View {
     var body: some View {
         Link(destination: url) {
             HStack {
-                Text(title).font(BrandFonts.sans(15))
+                Text(title).font(BrandFonts.sans(15, relativeTo: .body))
                 Spacer()
                 Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.muted)
+                    .accessibilityHidden(true)
             }
             .padding(14)
             .contentShape(Rectangle())
@@ -202,7 +211,8 @@ private struct AspectChip: View {
         Button(action: action) {
             VStack(spacing: 8) {
                 outline.frame(width: 40, height: 28)
-                Text(preset == .automatic ? localized("Auto") : preset.title).font(BrandFonts.mono(11, .medium))
+                Text(preset == .automatic ? localized("Auto") : preset.title).font(BrandFonts.mono(11, .medium, relativeTo: .caption))
+                    .lineLimit(1).minimumScaleFactor(0.6)
             }
             .frame(maxWidth: .infinity, minHeight: 72)
             .foregroundStyle(isSelected ? Palette.signal : Palette.bone)

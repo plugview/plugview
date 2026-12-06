@@ -8,6 +8,7 @@ import SwiftUI
 /// Everything the window shows while no video is on screen, styled per the brand kit and the roadmap mockups.
 public struct LauncherView: View {
     private let model: LauncherModel
+    @Environment(\.accessibilityReduceMotion) private var isReduceMotionOn
 
     public init(model: LauncherModel) {
         self.model = model
@@ -18,7 +19,8 @@ public struct LauncherView: View {
             // One identity per screen, so changing screens crossfades while updates within a screen do not.
             content
                 .id(screenID)
-                .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.97)), removal: .opacity))
+                // Reduce Motion: a plain crossfade, without the slight zoom.
+                .transition(.asymmetric(insertion: isReduceMotionOn ? .opacity : .opacity.combined(with: .scale(scale: 0.97)), removal: .opacity))
         }
         .animation(.easeOut(duration: 0.32), value: screenID)
         .multilineTextAlignment(.center)
@@ -53,6 +55,7 @@ public struct LauncherView: View {
                             DeviceRow(name: device.name, details: model.readyDetails[device.uniqueID] ?? "", isPickable: true)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityHint(localized("Plays this card"))
                     } else {
                         DeviceRow(name: device.name, details: model.readyDetails[device.uniqueID] ?? "")
                     }
@@ -131,6 +134,7 @@ private struct Screen<Actions: View>: View {
                 .foregroundStyle(titleColor)
                 .shadow(color: titleColor.opacity(0.5), radius: 6)
                 .padding(.top, 20)
+                .accessibilityAddTraits(.isHeader)
             if let message {
                 Text(message).font(BrandFonts.sans(15)).foregroundStyle(Palette.muted).lineSpacing(3).padding(.top, 8)
             }
@@ -163,14 +167,15 @@ private struct DeviceRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Circle().fill(Palette.ok).frame(width: 8, height: 8).shadow(color: Palette.ok, radius: 4)
+            Circle().fill(Palette.ok).frame(width: 8, height: 8).shadow(color: Palette.ok, radius: 4).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(name).font(BrandFonts.sans(15, .semibold)).foregroundStyle(Palette.bone)
                 if !details.isEmpty { Text(details).font(BrandFonts.mono(12, .medium)).foregroundStyle(Palette.muted) }
             }
             Spacer(minLength: 0)
-            if isPickable { Image(systemName: "play.fill").font(.system(size: 12)).foregroundStyle(Palette.signal) }
+            if isPickable { Image(systemName: "play.fill").font(.system(size: 12)).foregroundStyle(Palette.signal).accessibilityHidden(true) }
         }
+        .accessibilityElement(children: .combine)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(width: 340)
@@ -252,13 +257,14 @@ private struct PermissionReason: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: symbol).foregroundStyle(Palette.signal).frame(width: 22)
+            Image(systemName: symbol).foregroundStyle(Palette.signal).frame(width: 22).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(BrandFonts.sans(15, .semibold)).foregroundStyle(Palette.bone)
                 Text(detail).font(BrandFonts.sans(13)).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

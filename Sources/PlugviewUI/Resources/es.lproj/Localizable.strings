@@ -237,3 +237,15 @@
 "the download could not be unpacked" = "no se pudo descomprimir la descarga";
 "the download is not plugview" = "la descarga no es plugview";
 "the download's signature is not valid" = "la firma de la descarga no es válida";
+
+/* Accessibility (VoiceOver labels, values and announcements; the Mac's Controls menu) */
+"Resolution and frame rate (R)" = "Resolución y cuadros por segundo (R)";
+"Shown" = "Visibles";
+"Hidden" = "Ocultos";
+"Plays this card" = "Reproduce esta capturadora";
+"No signal" = "Sin señal";
+"Black picture" = "Imagen negra";
+"Controls" = "Controles";
+"Volume Up" = "Subir volumen";
+"Volume Down" = "Bajar volumen";
+"Resolution…" = "Resolución…";

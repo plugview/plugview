@@ -149,7 +149,7 @@ private struct StatusCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Circle().fill(status.color).frame(width: 8, height: 8).shadow(color: status.color, radius: 4)
+                Circle().fill(status.color).frame(width: 8, height: 8).shadow(color: status.color, radius: 4).accessibilityHidden(true)
                 Text(status.title).font(BrandFonts.mono(11, .medium)).tracking(1.6).foregroundStyle(status.color)
             }
             if let name = status.name { Text(name).font(BrandFonts.sans(15, .semibold)) }
@@ -198,7 +198,7 @@ private struct Section<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(BrandFonts.mono(10, .medium)).tracking(1.6).foregroundStyle(Palette.muted)
+            Text(title).font(BrandFonts.mono(10, .medium)).tracking(1.6).foregroundStyle(Palette.muted).accessibilityAddTraits(.isHeader)
             content()
         }
     }
@@ -210,9 +210,9 @@ private struct Row<Control: View>: View {
 
     var body: some View {
         HStack {
-            Text(title)
+            Text(title).accessibilityHidden(true)
             Spacer()
-            control()
+            control().accessibilityLabel(title)
         }
     }
 }
@@ -229,8 +229,10 @@ private struct PanelMenu<Items: View>: View {
             HStack(spacing: 6) {
                 Text(title).lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Palette.muted)
+                    .accessibilityHidden(true)
             }
         }
+        .accessibilityValue(title)
         .menuStyle(.button)
         .buttonStyle(PanelButtonStyle(isPrimary: false))
         .menuIndicator(.hidden)
@@ -250,8 +252,10 @@ private struct ModePickerButton: View {
             HStack(spacing: 6) {
                 Text(controls.modeChoice?.title ?? localized("Automatic")).lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Palette.muted)
+                    .accessibilityHidden(true)
             }
         }
+        .accessibilityValue(controls.modeChoice?.title ?? localized("Automatic"))
         .buttonStyle(PanelButtonStyle(isPrimary: false))
         .popover(isPresented: $isOpen, arrowEdge: .trailing) { ModePicker(model: controls) { isOpen = false } }
     }
@@ -271,6 +275,9 @@ private struct SettingToggle: View {
         .controlSize(.mini)
         .tint(Palette.signal)
         .help(help ?? "")
+        // The switch style draws the label beside the switch, and AppKit then leaves the switch itself unnamed.
+        .accessibilityLabel(title)
+        .accessibilityHint(help ?? "")
     }
 }
 

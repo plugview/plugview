@@ -7,12 +7,14 @@ import UIKit
 /// The launcher until a card plays, then the zero-copy preview with the shared controls, toasts and signal notices.
 ///
 /// Tap the picture to show or hide the controls (they fade out on their own), double-tap or pinch to switch
-/// between fitting the picture and filling the screen. With a keyboard: M mute, S screenshot, F fill, R resolution,
-/// arrows volume, ⌘, settings.
+/// between fitting the picture and filling the screen. With a keyboard: M mute, S screenshot, F fill, R resolution
+/// (Escape closes it), arrows volume, ⌘, settings.
 struct PlayerView: View {
     @State private var model = PlayerModel()
     @State private var areControlsVisible = false
     @State private var hideTask: Task<Void, Never>?
+    @Environment(\.accessibilityReduceMotion) private var isReduceMotionOn
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
 
     var body: some View {
         ZStack {
@@ -53,6 +55,7 @@ struct PlayerView: View {
         .task { await model.start() }
         .onChange(of: model.isPlaying) { _, isPlaying in isPlaying ? showControls() : hideControls() }
         .onChange(of: model.controls.isPickerOpen) { _, isOpen in if !isOpen { showControls() } }
+        .onChange(of: isVoiceOverOn) { _, isOn in if isOn && model.isPlaying { showControls() } }
     }
 
     /// The card's picture in the chosen shape.
@@ -94,7 +97,7 @@ struct PlayerView: View {
             Spacer()
             ControlsView(model: model.controls)
                 .opacity(areControlsVisible ? 1 : 0)
-                .offset(y: areControlsVisible ? 0 : 12)
+                .offset(y: areControlsVisible || isReduceMotionOn ? 0 : 12)
                 .allowsHitTesting(areControlsVisible)
                 .accessibilityHidden(!areControlsVisible)
                 // Any touch on the bar keeps it up a while longer.
@@ -121,6 +124,7 @@ struct PlayerView: View {
             Button(localized("Quieter")) { controls.setVolume(max(0, controls.volumePercent - Tuning.volumeStepPercent)) }.keyboardShortcut(
                 .downArrow, modifiers: [])
             Button(localized("Settings")) { controls.openSettings?() }.keyboardShortcut(",", modifiers: .command)
+            Button(localized("Close")) { controls.isPickerOpen = false }.keyboardShortcut(.cancelAction).disabled(!controls.isPickerOpen)
         }
         .opacity(0)
         .allowsHitTesting(false)

@@ -14,6 +14,7 @@ struct ModePicker: View {
             Text(localized("RESOLUTION"))
                 .font(BrandFonts.mono(10, .medium)).tracking(1.6).foregroundStyle(Palette.muted)
                 .padding(.horizontal, 8).padding(.bottom, 4)
+                .accessibilityAddTraits(.isHeader)
             ModeRow(
                 title: localized("Automatic"),
                 detail: model.modeChoice == nil ? model.activeMode.map(\.title) : localized("The smoothest mode the card offers"),
@@ -28,6 +29,7 @@ struct ModePicker: View {
                     HStack(spacing: 6) {
                         Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
                             .rotationEffect(.degrees(isShowingOtherSizes ? 90 : 0))
+                            .accessibilityHidden(true)
                         Text(localized("Other sizes (\(otherModes.count))"))
                         Spacer()
                     }
@@ -35,6 +37,7 @@ struct ModePicker: View {
                     .padding(.horizontal, 8).frame(minHeight: ControlMetrics.minimumRowHeight).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityValue(isShowingOtherSizes ? localized("Shown") : localized("Hidden"))
                 if isShowingOtherSizes {
                     ForEach(otherModes, id: \.self) { row(for: $0) }
                 }
@@ -49,6 +52,8 @@ struct ModePicker: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .toggleStyle(.switch)
+                .accessibilityLabel(localized("Full-range colors"))
+                .accessibilityHint(localized("Turn on if blacks look gray and colors washed out"))
                 .controlSize(.mini)
                 .tint(Palette.signal)
                 .padding(.horizontal, 8)
@@ -65,6 +70,8 @@ struct ModePicker: View {
             .environment(\.colorScheme, .dark)
         #endif
         .onAppear { isShowingOtherSizes = model.modeChoice.map { !$0.isWidescreen } ?? false }
+        // VoiceOver's scrub gesture closes it, as Escape does.
+        .accessibilityAction(.escape, onPick)
     }
 
     private var widescreenModes: [ModeChoice] { model.modes.filter(\.isWidescreen) }
@@ -106,6 +113,7 @@ private struct ModeRow: View {
                 }
                 Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.signal)
                     .opacity(isSelected ? 1 : 0).frame(width: 14)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 8)
             .frame(minHeight: 40)

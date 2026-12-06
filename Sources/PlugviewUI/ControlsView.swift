@@ -7,6 +7,7 @@ import SwiftUI
 /// Every control is at least `ControlMetrics.height` tall, so it is easy to hit without aiming.
 public struct ControlsView: View {
     @Bindable private var model: ControlsModel
+    @Environment(\.accessibilityReduceMotion) private var isReduceMotionOn
 
     public init(model: ControlsModel) {
         self.model = model
@@ -113,7 +114,7 @@ public struct ControlsView: View {
                     ModePicker(model: model) { model.isPickerOpen = false }
                     .fixedSize()
                     .offset(y: -(ControlMetrics.height + 18))
-                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)))
+                    .transition(isReduceMotionOn ? .opacity : .opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)))
                 }
             }
             .animation(.snappy(duration: 0.2), value: model.isPickerOpen)
@@ -122,8 +123,9 @@ public struct ControlsView: View {
                 ModePicker(model: model) { model.isPickerOpen = false }
             }
         #endif
-        .help(localized("Resolution and frame rate"))
+        .help(localized("Resolution and frame rate (R)"))
         .accessibilityLabel(localized("Resolution and frame rate"))
+        .accessibilityValue(model.activeMode?.title ?? localized("Automatic"))
     }
 
     private var deviceMenu: some View {
@@ -138,6 +140,7 @@ public struct ControlsView: View {
         .fixedSize()
         .help(localized("Capture device"))
         .accessibilityLabel(localized("Capture device"))
+        .accessibilityValue(model.devices.first { $0.uniqueID == model.playingDeviceID }?.name ?? "")
     }
 }
 

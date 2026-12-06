@@ -56,9 +56,16 @@ extension AppDelegate {
             contentRect: NSRect(x: 0, y: 0, width: 620, height: 640), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered,
             defer: false)
         window.titlebarAppearsTransparent = true
+        // Names the window for VoiceOver and the Window menu; the toolbar shows the styled title.
+        window.title = localized("Settings")
+        window.titleVisibility = .hidden
         window.isReleasedWhenClosed = false
-        window.contentViewController = NSHostingController(
-            rootView: SettingsView(options: playerOptions) { [weak window] in window?.close() })
+        let controller = NSHostingController(rootView: SettingsView(options: playerOptions) { [weak window] in window?.close() })
+        // The scrolling content has almost no ideal height, so letting it size the window shrank it to a strip
+        // with Done hidden; keep the window's own size.
+        controller.sizingOptions = []
+        window.contentViewController = controller
+        window.setContentSize(NSSize(width: 620, height: 640))
         window.center()
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.playerSettingsDidClose() }
@@ -144,6 +151,8 @@ extension AppDelegate {
             contentRect: NSRect(x: 0, y: 0, width: 900, height: 620), styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
         window.titlebarAppearsTransparent = true
+        window.title = localized("Instant replay")
+        window.titleVisibility = .hidden
         window.isReleasedWhenClosed = false
         window.contentViewController = NSHostingController(
             rootView: ReplayView(url: url, saveDestination: localized("Movies"), onSave: { [weak self] in await self?.saveReplay() }) { [weak window] in

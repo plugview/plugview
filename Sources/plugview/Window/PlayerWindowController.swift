@@ -49,6 +49,8 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
         window.appearance = NSAppearance(named: .darkAqua)
         window.backgroundColor = .black
         window.contentView = playerView
+        // Tab moves through the launcher's and the controls' buttons (with Keyboard navigation on in System Settings).
+        window.autorecalculatesKeyViewLoop = true
         if UserDefaults.standard.bool(forKey: Self.keepsOnTopKey) { window.level = .floating }
         // Closed to the menu bar, the same window comes back.
         window.isReleasedWhenClosed = false
@@ -59,7 +61,15 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
         window.delegate = self
         playerView.onMouseActivity = { [weak self] in self?.revealChrome() }
         playerView.onMouseExit = { [weak self] in self?.hideChrome() }
+        // Tab from the video brings the controls up so focus can move into them.
+        playerView.onTab = { [weak self] in self?.revealChrome() }
+        voiceOverObservation = NSWorkspace.shared.observe(\.isVoiceOverEnabled) { [weak self] _, _ in
+            Task { @MainActor in self?.hideChrome() }
+        }
     }
+
+    /// Turning VoiceOver on brings the controls up and keeps them there (`hideChrome`).
+    private var voiceOverObservation: NSKeyValueObservation?
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
@@ -141,8 +151,30 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
         UserDefaults.standard.set(keepsOnTop, forKey: Self.keepsOnTopKey)
     }
 
+    // MARK: - Controls menu (the same keys work on the video: M, S, R, up and down arrows)
+
+    @objc func toggleMute(_ sender: Any?) { playerView.perform(.toggleMute) }
+
+    @objc func takeScreenshot(_ sender: Any?) { playerView.perform(.takeScreenshot) }
+
+    @objc func volumeUp(_ sender: Any?) { playerView.perform(.changeVolume(byPercent: Tuning.volumeStepPercent)) }
+
+    @objc func volumeDown(_ sender: Any?) { playerView.perform(.changeVolume(byPercent: -Tuning.volumeStepPercent)) }
+
+    /// R: opens the resolution panel over the controls bar, which stays up while it is open.
+    @objc func showModePicker(_ sender: Any?) {
+        guard isPlaying, !controls.modes.isEmpty else { return }
+        revealChrome()
+        controls.isPickerOpen = true
+    }
+
     @objc func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
+        // Plain keys: only while the player window itself is key, never from the menu bar panel or another window.
+        case #selector(showModePicker(_:)):
+            return window?.isKeyWindow == true && isPlaying && !controls.modes.isEmpty
+        case #selector(toggleMute(_:)), #selector(takeScreenshot(_:)), #selector(volumeUp(_:)), #selector(volumeDown(_:)):
+            return window?.isKeyWindow == true
         case #selector(toggleKeepOnTop(_:)):
             menuItem.state = window?.level == .floating ? .on : .off
             return true
@@ -204,16 +236,25 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
 
     private func hideChromeUnlessHovered() {
         // Keep the controls up while the pointer rests on them, e.g. before dragging the volume.
-        if playerView.isMouseOverControls || controls.isPickerOpen {
+        if playerView.isMouseOverControls || controls.isPickerOpen || isChromePinned {
             revealChrome()
         } else {
             hideChrome()
         }
     }
 
+    /// VoiceOver cannot find controls that keep disappearing, and keyboard focus must not vanish with them.
+    private var isChromePinned: Bool {
+        NSWorkspace.shared.isVoiceOverEnabled || playerView.hasKeyboardFocusInControls
+    }
+
     private func hideChrome() {
         // An open resolution panel is anchored to the bar; the timer hides both once it closes.
         guard isPlaying, !controls.isPickerOpen else { return }
+        if isChromePinned {
+            revealChrome()
+            return
+        }
         hideChromeTask?.cancel()
         setChrome(isWindowButtonsVisible: false, isControlsVisible: false)
         if window?.styleMask.contains(.fullScreen) == true { NSCursor.setHiddenUntilMouseMoves(true) }
@@ -244,6 +285,8 @@ private final class PlayerView: NSView {
     private var controlsBottom: NSLayoutConstraint?
     private let onCommand: (PlayerCommand) -> Void
     var onMouseActivity: () -> Void = {}
+    /// Tab pressed on the video: show the controls before focus moves.
+    var onTab: () -> Void = {}
     var onMouseExit: () -> Void = {}
 
     init(session: AVCaptureSession, launcher: LauncherModel, controls: ControlsModel, onCommand: @escaping (PlayerCommand) -> Void) {
@@ -336,6 +379,13 @@ private final class PlayerView: NSView {
         }
     }
 
+    func perform(_ command: PlayerCommand) { onCommand(command) }
+
+    var hasKeyboardFocusInControls: Bool {
+        guard !controlsView.isHidden, let focused = window?.firstResponder as? NSView else { return false }
+        return focused.isDescendant(of: controlsView)
+    }
+
     var isMouseOverControls: Bool {
         guard let window, !controlsView.isHidden else { return false }
         return controlsView.frame.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil))
@@ -345,7 +395,9 @@ private final class PlayerView: NSView {
     func setControlsVisible(_ isVisible: Bool) {
         if isVisible { controlsView.isHidden = false }
         controlsView.animator().alphaValue = isVisible ? 1 : 0
-        controlsBottom?.animator().constant = -(isVisible ? Self.controlsShownInset : Self.controlsHiddenInset)
+        // Reduce Motion: fade in place, without the rise and sink.
+        let isInPlace = isVisible || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        controlsBottom?.animator().constant = -(isInPlace ? Self.controlsShownInset : Self.controlsHiddenInset)
         if !isVisible {
             // Hide after the fade, unless the controls were shown again meanwhile.
             NSAnimationContext.current.completionHandler = { [weak self] in
@@ -392,12 +444,16 @@ private final class PlayerView: NSView {
         case (_, "s"): onCommand(.takeScreenshot)
         case (_, "q"): NSApp.terminate(nil)
         case (Self.escapeKeyCode, _) where window?.styleMask.contains(.fullScreen) == true: window?.toggleFullScreen(nil)
+        case (Self.tabKeyCode, _):
+            onTab()
+            super.keyDown(with: event)
         case (Self.upArrowKeyCode, _): onCommand(.changeVolume(byPercent: Tuning.volumeStepPercent))
         case (Self.downArrowKeyCode, _): onCommand(.changeVolume(byPercent: -Tuning.volumeStepPercent))
         default: super.keyDown(with: event)
         }
     }
 
+    private static let tabKeyCode: UInt16 = 48
     private static let escapeKeyCode: UInt16 = 53
     private static let downArrowKeyCode: UInt16 = 125
     private static let upArrowKeyCode: UInt16 = 126

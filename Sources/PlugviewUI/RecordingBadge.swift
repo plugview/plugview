@@ -7,9 +7,9 @@ struct RecordingTime: View {
 
     var body: some View {
         TimelineView(.periodic(from: startedAt, by: 1)) { context in
-            Text(elapsedTimeText(seconds: context.date.timeIntervalSince(startedAt))).monospacedDigit()
+            let text = elapsedTimeText(seconds: context.date.timeIntervalSince(startedAt))
+            Text(text).monospacedDigit().accessibilityLabel(localized("Recording time")).accessibilityValue(text)
         }
-        .accessibilityLabel(localized("Recording time"))
     }
 }
 
@@ -17,6 +17,7 @@ struct RecordingTime: View {
 public struct RecordingBadge: View {
     private let startedAt: Date
     @State private var isLit = true
+    @Environment(\.accessibilityReduceMotion) private var isReduceMotionOn
 
     public init(startedAt: Date) {
         self.startedAt = startedAt
@@ -25,7 +26,7 @@ public struct RecordingBadge: View {
     public var body: some View {
         HStack(spacing: 7) {
             Circle().fill(Palette.tally).frame(width: 8, height: 8).opacity(isLit ? 1 : 0.3)
-            Text(localized("REC")).tracking(1.4)
+            Text(localized("REC")).tracking(1.4).accessibilityHidden(true)
             RecordingTime(startedAt: startedAt)
         }
         .font(BrandFonts.mono(12, .medium))
@@ -34,6 +35,8 @@ public struct RecordingBadge: View {
         .frame(height: 30)
         .panelChrome(cornerRadius: 15)
         .onAppear {
+            // Reduce Motion: a steady light instead of the blink.
+            guard !isReduceMotionOn else { return }
             withAnimation(.easeInOut(duration: 0.8).repeatForever()) { isLit = false }
         }
         .accessibilityElement(children: .combine)

@@ -3,6 +3,8 @@ import SwiftUI
 /// The message at the top of the video: slides down, stays a few seconds (longer with an action), and slides away.
 public struct ToastView: View {
     @Bindable private var model: ControlsModel
+    @Environment(\.accessibilityReduceMotion) private var isReduceMotionOn
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
 
     public init(model: ControlsModel) {
         self.model = model
@@ -13,9 +15,10 @@ public struct ToastView: View {
             if let toast = model.toast {
                 content(for: toast)
                     .id(toast.id)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(isReduceMotionOn ? .opacity : .move(edge: .top).combined(with: .opacity))
                     .task(id: toast.id) {
-                        try? await Task.sleep(for: .seconds(Self.seconds(showing: toast)))
+                        AccessibilityNotification.Announcement(toast.message).post()
+                        try? await Task.sleep(for: .seconds(Self.seconds(showing: toast, isVoiceOverOn: isVoiceOverOn)))
                         if model.toast?.id == toast.id { model.toast = nil }
                     }
             }
@@ -25,9 +28,10 @@ public struct ToastView: View {
         .fixedSize()
     }
 
-    /// Long enough to read, longer with an action; a signal toast stays until its intro has played.
-    private static func seconds(showing toast: Toast) -> Double {
-        if toast.action != nil { return 6 }
+    /// Long enough to read, longer with an action (much longer with VoiceOver, to reach the button); a signal toast
+    /// stays until its intro has played.
+    private static func seconds(showing toast: Toast, isVoiceOverOn: Bool) -> Double {
+        if toast.action != nil { return isVoiceOverOn ? 20 : 6 }
         switch toast.icon {
         case .symbol: return 2.5
         case .signal: return SignalAnimation.Intro.length + 0.4
@@ -37,7 +41,7 @@ public struct ToastView: View {
     private func content(for toast: Toast) -> some View {
         HStack(spacing: 10) {
             switch toast.icon {
-            case .symbol(let name): Image(systemName: name).foregroundStyle(toast.isWarning ? Palette.signal : Palette.ok)
+            case .symbol(let name): Image(systemName: name).foregroundStyle(toast.isWarning ? Palette.signal : Palette.ok).accessibilityHidden(true)
             case .signal: SignalAnimation().frame(width: 26, height: 26)
             }
             Text(toast.message).font(BrandFonts.sans(13)).foregroundStyle(Palette.bone)

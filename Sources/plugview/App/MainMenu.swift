@@ -2,7 +2,7 @@ import AppKit
 import PlugviewUI
 
 /// The app's menu bar: About, Settings and updates (app launch only), Hide, Quit, Toggle Full Screen, picture and
-/// recording settings (app launch only), Minimize, Zoom.
+/// recording settings (app launch only), the video's key shortcuts, Minimize, Zoom.
 @MainActor
 func makeMainMenu(hasMenuBarItem: Bool) -> NSMenu {
     let appMenu = NSMenu()
@@ -33,6 +33,19 @@ func makeMainMenu(hasMenuBarItem: Bool) -> NSMenu {
         viewMenu.addItem(withTitle: localized("Picture and Recording…"), action: #selector(AppDelegate.showPlayerSettings(_:)), keyEquivalent: ";")
     }
 
+    // The video's plain-key shortcuts, listed so they can be found; PlayerWindowController handles them.
+    // U+F700 and U+F701 are NSUpArrowFunctionKey and NSDownArrowFunctionKey.
+    let controlsMenu = NSMenu(title: localized("Controls"))
+    for (title, action, key) in [
+        (localized("Mute"), #selector(PlayerWindowController.toggleMute(_:)), "m"),
+        (localized("Volume Up"), #selector(PlayerWindowController.volumeUp(_:)), "\u{F700}"),
+        (localized("Volume Down"), #selector(PlayerWindowController.volumeDown(_:)), "\u{F701}"),
+        (localized("Screenshot"), #selector(PlayerWindowController.takeScreenshot(_:)), "s"),
+        (localized("Resolution…"), #selector(PlayerWindowController.showModePicker(_:)), "r"),
+    ] {
+        controlsMenu.addItem(withTitle: title, action: action, keyEquivalent: key).keyEquivalentModifierMask = []
+    }
+
     let windowMenu = NSMenu(title: localized("Window"))
     windowMenu.addItem(withTitle: localized("Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
     windowMenu.addItem(withTitle: localized("Zoom"), action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
@@ -41,7 +54,7 @@ func makeMainMenu(hasMenuBarItem: Bool) -> NSMenu {
     NSApp.windowsMenu = windowMenu
 
     let mainMenu = NSMenu()
-    for submenu in [appMenu, viewMenu, windowMenu] {
+    for submenu in [appMenu, viewMenu, controlsMenu, windowMenu] {
         mainMenu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = submenu
     }
     return mainMenu
