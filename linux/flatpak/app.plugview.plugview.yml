@@ -10,6 +10,8 @@ sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
 command: plugview
 finish-args:
+  # Direct-download updates: the app reads only plugview.app/releases/latest.json.
+  - --share=network
   - --share=ipc
   - --socket=wayland
   - --socket=fallback-x11

@@ -9,6 +9,8 @@ use crate::ui::art::TrayTriangle;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayCommand {
     Open,
+    OpenUpdate,
+    SetChecksForUpdates(bool),
     SetOpensOnPlugIn(bool),
     SetKeepsRunningInTray(bool),
     SetLaunchesAtLogin(bool),
@@ -16,6 +18,7 @@ pub enum TrayCommand {
 }
 
 /// What the tray shows.
+#[allow(clippy::struct_excessive_bools, reason = "mirrors independent user preferences and distribution eligibility")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrayState {
     pub status: String,
@@ -23,6 +26,9 @@ pub struct TrayState {
     pub opens_on_plug_in: bool,
     pub keeps_running_in_tray: bool,
     pub launches_at_login: bool,
+    pub checks_for_updates: bool,
+    pub update_version: Option<String>,
+    pub uses_release_feed: bool,
 }
 
 /// Runs `deliver` for each command, on the GTK main thread.
@@ -41,7 +47,7 @@ mod linux {
     use ksni::{Icon, MenuItem};
 
     use super::{Deliver, TrayCommand, TrayState};
-    use crate::strings::tr;
+    use crate::strings::{tr, trf};
     use crate::ui::art::tray_icon_argb;
 
     struct Item {
@@ -79,7 +85,7 @@ mod linux {
 
         fn menu(&self) -> Vec<MenuItem<Self>> {
             let state = &self.state;
-            vec![
+            let mut menu = vec![
                 StandardItem { label: state.status.clone(), enabled: false, ..Default::default() }.into(),
                 StandardItem { label: tr("Open plugview").into(), activate: Box::new(|item: &mut Self| item.send(TrayCommand::Open)), ..Default::default() }
                     .into(),
@@ -90,7 +96,22 @@ mod linux {
                 MenuItem::Separator,
                 StandardItem { label: tr("Quit plugview").into(), activate: Box::new(|item: &mut Self| item.send(TrayCommand::Quit)), ..Default::default() }
                     .into(),
-            ]
+            ];
+            if state.uses_release_feed {
+                let mut updates = vec![checkmark(tr("Check for updates"), state.checks_for_updates, TrayCommand::SetChecksForUpdates)];
+                if let Some(version) = &state.update_version {
+                    updates.push(
+                        StandardItem {
+                            label: trf("Update to {}…", &[version]),
+                            activate: Box::new(|item: &mut Self| item.send(TrayCommand::OpenUpdate)),
+                            ..Default::default()
+                        }
+                        .into(),
+                    );
+                }
+                menu.splice(3..3, updates);
+            }
+            menu
         }
     }
 

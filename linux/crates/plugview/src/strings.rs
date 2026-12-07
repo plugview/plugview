@@ -80,6 +80,9 @@ pub const SPANISH: &[(&str, &str)] = &[
     ("Screenshot saved", "Captura de pantalla guardada"),
     ("Show", "Mostrar"),
     ("Could not save the screenshot", "No se pudo guardar la captura de pantalla"),
+    ("Check for updates", "Buscar actualizaciones"),
+    ("Update to {}…", "Actualizar a {}…"),
+    ("Updates", "Actualizaciones"),
     // Tray
     ("Playing {}", "Reproduciendo {}"),
     ("{} is ready", "{} está lista"),
