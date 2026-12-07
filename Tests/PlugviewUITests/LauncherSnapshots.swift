@@ -5,7 +5,9 @@ import Testing
 
 @testable import PlugviewUI
 
-/// Renders every launcher state to PNG for visual review against the roadmap mockups, in English and, in `es/`, Spanish.
+/// Renders every launcher state to PNG for visual review against the roadmap mockups.
+///
+/// English goes to the output folder and Spanish to its `es/` subfolder.
 ///
 /// Runs only when `PLUGVIEW_RENDER_DIR` names an output folder, e.g.
 /// `PLUGVIEW_RENDER_DIR=/tmp/launcher swift test --filter LauncherSnapshots`.

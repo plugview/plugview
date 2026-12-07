@@ -1,6 +1,8 @@
 import AVFoundation
 
-/// Capture audio as `AVAudioPCMBuffer`s: a copy of each sample buffer's PCM data, so no capture buffer is held.
+/// Copies captured audio into PCM buffers, so no capture buffer is held.
+///
+/// Each `AVAudioPCMBuffer` is a copy of one sample buffer's PCM data.
 enum PCMConversion {
     static func pcmBuffer(from sampleBuffer: CMSampleBuffer) -> AVAudioPCMBuffer? {
         guard let description = sampleBuffer.formatDescription else { return nil }
