@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+#[allow(clippy::struct_excessive_bools, reason = "independent user preferences, not mutually exclusive states")]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -20,6 +21,9 @@ pub struct Settings {
     /// App launch: closing the window keeps plugview in the tray (when the desktop shows tray icons).
     pub keeps_running_in_tray: bool,
     pub launches_at_login: bool,
+    pub checks_for_updates: bool,
+    /// Unix seconds of the last attempt, including failures, to bound requests across restarts.
+    pub last_update_check_seconds: Option<u64>,
 }
 
 impl Default for Settings {
@@ -32,6 +36,8 @@ impl Default for Settings {
             opens_on_plug_in: true,
             keeps_running_in_tray: true,
             launches_at_login: false,
+            checks_for_updates: true,
+            last_update_check_seconds: None,
         }
     }
 }
@@ -49,10 +55,44 @@ impl Settings {
 
     /// Saves the settings; a failure only costs remembering them.
     pub fn save(&self) {
-        let path = Self::path();
-        if let (Some(directory), Ok(text)) = (path.parent(), serde_json::to_string_pretty(self)) {
-            let _ = std::fs::create_dir_all(directory);
-            let _ = std::fs::write(path, text);
+        if let Err(error) = self.try_save() {
+            log_save_error(&error);
         }
+    }
+
+    /// Persist settings before a network attempt; a failed save must not bypass the request interval.
+    pub fn try_save(&self) -> Result<(), std::io::Error> {
+        let path = Self::path();
+        let text = serde_json::to_string_pretty(self)?;
+        if let Some(directory) = path.parent() {
+            std::fs::create_dir_all(directory)?;
+        }
+        std::fs::write(path, text)
+    }
+}
+
+fn log_save_error(error: &std::io::Error) {
+    glib::g_warning!("plugview", "Could not save settings: {error}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn existing_settings_enable_updates_without_a_previous_check() {
+        let settings: Settings = serde_json::from_str(r#"{"launchesAtLogin":true}"#).unwrap_or_default();
+        assert!(settings.checks_for_updates);
+        assert_eq!(settings.last_update_check_seconds, None);
+        assert!(settings.launches_at_login);
+    }
+
+    #[test]
+    fn update_preferences_survive_serialization() -> Result<(), serde_json::Error> {
+        let settings = Settings { checks_for_updates: false, last_update_check_seconds: Some(123_456), ..Settings::default() };
+        let saved: Settings = serde_json::from_str(&serde_json::to_string(&settings)?)?;
+        assert!(!saved.checks_for_updates);
+        assert_eq!(saved.last_update_check_seconds, Some(123_456));
+        Ok(())
     }
 }

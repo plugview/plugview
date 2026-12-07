@@ -129,12 +129,17 @@ impl App {
             opens_on_plug_in: state.settings.opens_on_plug_in,
             keeps_running_in_tray: state.settings.keeps_running_in_tray,
             launches_at_login: state.settings.launches_at_login,
+            checks_for_updates: state.settings.checks_for_updates,
+            update_version: state.updates.available.as_ref().map(|update| update.version.clone()),
+            uses_release_feed: crate::update::uses_release_feed(option_env!("PLUGVIEW_DISTRIBUTION"), crate::update::sandbox_origin().as_deref()),
         }
     }
 
     fn handle_tray(self: &Rc<Self>, command: TrayCommand) {
         match command {
             TrayCommand::Open => self.open_window(),
+            TrayCommand::OpenUpdate => self.open_update_download(),
+            TrayCommand::SetChecksForUpdates(is_on) => self.set_checks_for_updates(is_on),
             TrayCommand::SetOpensOnPlugIn(is_on) => self.change_settings(|settings| settings.opens_on_plug_in = is_on),
             TrayCommand::SetKeepsRunningInTray(is_on) => self.change_settings(|settings| settings.keeps_running_in_tray = is_on),
             TrayCommand::SetLaunchesAtLogin(is_on) => match autostart::set_launches_at_login(is_on) {
@@ -149,7 +154,7 @@ impl App {
         }
     }
 
-    fn change_settings(&self, change: impl FnOnce(&mut crate::settings::Settings)) {
+    pub(super) fn change_settings(&self, change: impl FnOnce(&mut crate::settings::Settings)) {
         {
             let mut state = self.state.borrow_mut();
             change(&mut state.settings);

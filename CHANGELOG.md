@@ -8,6 +8,8 @@ All notable changes to plugview are listed here. The format follows
 
 ### Added
 
+- **Linux update checks:** direct downloads check for a newer release in the background, with a setting to turn
+  checks off and download links in the tray and window; the command never checks.
 - **plugview for iPad** (not released yet; build it with Xcode, see `ios/README.md`): USB-C iPads with iPadOS 17 or
   later play a UVC capture card through the same zero-copy preview layer as the Mac, with the controls bar, the
   signal watch, screenshots to Photos, picture shapes, a settings sheet and keyboard shortcuts. Recording to Photos

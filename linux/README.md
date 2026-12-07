@@ -28,6 +28,11 @@ It puts `plugview` in `~/.local/bin` and the app in the app grid; `./install.sh 
 - **From the app grid** (`plugview --app`): one window, choices remembered, and a tray icon on KDE, the Steam Deck's
   desktop, and GNOME with the AppIndicator extension. Closing the window releases the card and keeps plugview in
   the tray, where it can open by itself when a card is plugged in and start at login. Without a tray, closing quits.
+- **Updates:** direct-download app launches check plugview.app at most once a day, in the background. The Updates
+  menu beside the window buttons and the tray offer “Update to 0.5.0…” when a newer Linux download exists; it opens
+  with the system handler and never installs anything. “Check for updates” is on by default and can be turned off
+  in either menu. Attempts, including failures, are remembered; failures show no notice. The tarball requests `app`,
+  the sandboxed bundle requests `flatpak`. The command never checks.
 - **From a terminal** (`plugview`): the command, with the Mac's options and messages; closing the window quits.
 
 ## Build it
@@ -43,6 +48,13 @@ sudo apt install build-essential libgtk-4-dev libadwaita-1-dev libgstreamer1.0-d
 # macOS (development only: AVFoundation stands in for V4L2)
 brew install gtk4 libadwaita gstreamer
 ```
+
+The update request reuses GStreamer's `souphttpsrc` (libsoup, from the Good plugins) and `appsink` (Base plugins),
+with a 10-second deadline and a 256 KiB feed limit; no additional Rust HTTP crate is needed. Missing plugins simply
+skip the check. GIO's URI file backend would require GVfs HTTP support, which is not guaranteed in the sandbox.
+The direct-download Flatpak has network access for this check. It is not published on Flathub. Future store or
+Flathub packages must build with `PLUGVIEW_DISTRIBUTION=store` or `PLUGVIEW_DISTRIBUTION=flathub` to disable the
+feed and its UI regardless of saved settings; an installed app origin of `flathub` or `flathub-beta` also disables it.
 
 ## Checks
 

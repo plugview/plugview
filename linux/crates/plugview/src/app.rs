@@ -4,6 +4,7 @@
 mod background;
 mod playing;
 mod signal_watch;
+mod updates;
 
 use std::cell::RefCell;
 use std::process::ExitCode;
@@ -91,6 +92,9 @@ struct Widgets {
     window_buttons: gtk::Revealer,
     /// The signal watch's notice over the video.
     notice: gtk::Revealer,
+    update_menu: gtk::MenuButton,
+    update_toggle: gtk::CheckButton,
+    update_download: gtk::Button,
 }
 
 /// Whether the controls show over the video, and when they go away.
@@ -123,6 +127,7 @@ struct State {
     launch_mode: LaunchMode,
     tray: Option<Tray>,
     idle_inhibit: Option<u32>,
+    updates: updates::UpdateState,
 }
 
 impl State {
@@ -168,6 +173,7 @@ impl App {
                 launch_mode,
                 tray: None,
                 idle_inhibit: None,
+                updates: updates::UpdateState::default(),
             }),
             chrome: RefCell::new(Chrome::default()),
             signal: RefCell::new(SignalState::default()),
@@ -197,6 +203,7 @@ impl App {
             app.widgets.window.fullscreen();
         }
         app.refresh_devices();
+        app.start_update_checks();
     }
 
     fn send(self: &Rc<Self>, event: LauncherEvent) {
@@ -545,7 +552,20 @@ fn build_window(application: &adw::Application, settings: &Settings, actions: Co
     pages.add_named(&offload, Some("video"));
 
     // Window buttons in the desktop's own order, over the content's top edge.
-    let buttons = gtk::WindowControls::new(gtk::PackType::End);
+    let update_toggle = gtk::CheckButton::with_label(crate::strings::tr("Check for updates"));
+    update_toggle.set_active(settings.checks_for_updates);
+    let update_download = gtk::Button::new();
+    update_download.set_visible(false);
+    let update_options = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    update_options.append(&update_toggle);
+    update_options.append(&update_download);
+    let popover = gtk::Popover::new();
+    popover.set_child(Some(&update_options));
+    let update_menu =
+        gtk::MenuButton::builder().icon_name("emblem-system-symbolic").tooltip_text(crate::strings::tr("Updates")).popover(&popover).visible(false).build();
+    let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    buttons.append(&update_menu);
+    buttons.append(&gtk::WindowControls::new(gtk::PackType::End));
     let window_buttons = gtk::Revealer::builder()
         .transition_type(gtk::RevealerTransitionType::Crossfade)
         .transition_duration(220)
@@ -569,7 +589,7 @@ fn build_window(application: &adw::Application, settings: &Settings, actions: Co
     let handle = gtk::WindowHandle::new();
     handle.set_child(Some(&overlay));
     window.set_child(Some(&handle));
-    Widgets { window, pages, launcher, picture, controls, toasts, window_buttons, notice }
+    Widgets { window, pages, launcher, picture, controls, toasts, window_buttons, notice, update_menu, update_toggle, update_download }
 }
 
 fn load_css() {

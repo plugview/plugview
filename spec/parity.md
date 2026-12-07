@@ -67,7 +67,7 @@ The source is the brand kit (`plugview-design/`); the numbers every platform dra
 | Closing releases the card; stays in the menu bar / tray | ✓ | ◐ (not run) | ✓ checked under Xvfb; quits without a tray |
 | Launch at login | ✓ | ◐ Run key; StartupTask in the Store package (not run) | ✓ XDG autostart; Background portal in Flatpak (6.10) |
 | Permissions explained before the system asks | ✓ | ◐ Store package: onboarding, then Windows' prompt; denied screen opens Settings (not run) | — device access, `video` group |
-| Update check from the feed | ✓ | — Store updates (6.6) | ✗ the core reads the feed, the app does not check it; the Flatpak is a direct download, not on Flathub |
+| Update check from the feed | ✓ | — Store updates (6.6) | ✓ app-only, daily, can be turned off; tray and window offer the download, no installer; the Flatpak is a direct download, not on Flathub |
 | Signed and trusted install | ✗ 3.1 Developer ID | ✗ 6.6 Microsoft Store | ✗ 6.10 Flathub |
 
 ## Command

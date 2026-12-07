@@ -42,6 +42,7 @@ impl App {
             if let Some(app) = weak.upgrade()
                 && app.is_playing()
                 && !app.widgets.controls.is_in_use(false)
+                && !app.is_update_menu_open()
             {
                 app.set_chrome_visible(false);
             }
@@ -84,7 +85,7 @@ impl App {
             let Some(app) = weak.upgrade() else { return };
             app.chrome.borrow_mut().hide_timer = None;
             let is_hovered = app.chrome.borrow().is_bar_hovered;
-            if app.widgets.controls.is_in_use(is_hovered) {
+            if app.widgets.controls.is_in_use(is_hovered) || app.is_update_menu_open() {
                 app.show_controls();
             } else if app.is_playing() {
                 app.set_chrome_visible(false);
