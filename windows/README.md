@@ -1,6 +1,6 @@
 # plugview for Windows
 
-Work in progress (phase 6 in `plugview-product/PHASES.md`). What exists:
+Work in progress. What exists:
 
 | Project | What it is |
 | --- | --- |
@@ -37,7 +37,8 @@ dotnet run --project src/Plugview.Cli -c Release
 
 The last one opens the window: the launcher until a card plays, then the picture with sound and the controls bar. Keys:
 `F`, `F11` or `Alt+Enter` full screen, `Esc` leaves it, `M` mutes, `↑` `↓` volume, `S` screenshot (Pictures\plugview),
-`Ctrl+0` `Ctrl+=` `Ctrl+-` size, `Ctrl+Shift+T` keep on top, `Tab` moves between controls, `Ctrl+W` closes, `Q` quits.
+`Ctrl+0` `Ctrl+=` `Ctrl+-` size, `Ctrl+Shift+T` keep on top, `Ctrl+,` the settings menu, `Tab` moves between controls,
+`Ctrl+W` closes, `Q` or `Ctrl+Q` quits.
 `dotnet run --project src/Plugview.App -c Release` runs the app (tray icon, remembered choices, one instance). To build
 native executables (no .NET needed to run them): `dotnet publish src/Plugview.App -c Release -r win-x64` and the same
 for `src/Plugview.Cli` (or `win-arm64`). `scripts/icons.sh` regenerates the app and tray icons.

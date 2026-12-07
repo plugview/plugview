@@ -1,6 +1,6 @@
 # plugview for Linux
 
-A preview (phase 6 in `plugview-product/PHASES.md`): the same app as on the Mac, on GTK 4 and GStreamer.
+A preview: the same app as on the Mac, on GTK 4 and GStreamer.
 
 | Crate | What it is |
 | --- | --- |
@@ -80,7 +80,7 @@ The window speaks English or Spanish, following `LANGUAGE`, `LC_ALL`, `LC_MESSAG
 window shows has no Spanish or a translation loses a `{}` placeholder.
 
 Keys in the window: `F` or `F11` full screen, `Esc` leaves it, `M` mutes, `↑` `↓` volume, `S` screenshot,
-`Ctrl+0` actual size, `Ctrl+=` `Ctrl+-` zoom, `Ctrl+W` closes the window, `Q` quits. Add `--app` to run it as the
+`Ctrl+0` actual size, `Ctrl+=` `Ctrl+-` zoom, `Ctrl+W` closes the window, `Q` or `Ctrl+Q` quits. Add `--app` to run it as the
 app (tray, remembered choices).
 
 What to check first on a Linux PC (phase 6.7; L1 and L2 in `spec/hardware-test-plan.md`):

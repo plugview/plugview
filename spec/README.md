@@ -47,7 +47,7 @@ Conventions:
 - Name matching ignores case (`"VIRTUAL"` matches `Streaming Virtual Camera`); unique IDs match exactly.
 - Numbers are the values shown to people: frame rates in a mode key are rounded, so 59.94 fps is `@60`.
 
-Three rules that standard libraries disagree on, so every port implements them itself:
+Four rules that standard libraries disagree on, so every port implements them itself:
 
 - **Rounding is half away from zero** (Swift `rounded()`, Rust `f64::round`). C#'s `Math.Round` rounds halves to
   even by default; pass `MidpointRounding.AwayFromZero`.

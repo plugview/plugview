@@ -1,11 +1,17 @@
 # plugview for iPad
 
-A SwiftUI app that links `PlugviewCore`, `PlugviewUI` and `PlugviewCapture` from the root package, lists
+A SwiftUI app for iPad only that links `PlugviewCore`, `PlugviewUI` and `PlugviewCapture` from the root package, lists
 `.external` capture devices (UVC cards on USB-C iPads, iPadOS 17+), and plays the chosen one through an
 `AVCaptureVideoPreviewLayer`, zero-copy like the Mac. Phase 7.0 was the spike; 7.1 made it the app: the Mac's
 controls bar (volume, mute, screenshot to Photos, resolution and frame rate, device), toasts, the signal watch
 ("No signal", reopen, console checklist), fit or fill (double-tap or pinch), saved settings, and the screen stays
 awake while playing.
+
+Opt-in in Settings, because both are attached only when the card starts: **recording** (HEVC with the card's sound
+to Photos, or to Files › plugview › Recordings when Photos refuses it; it stops before the iPad runs out of space)
+and **instant replay** (the last 30 seconds kept in memory, played back and saved to Photos). The app follows the
+system language, English or Spanish (`plugview/es.lproj` holds the permission prompts; the rest is shared with the
+Mac in `PlugviewUI`).
 
 | File | What it does |
 | --- | --- |
@@ -16,6 +22,7 @@ awake while playing.
 | `plugview/SimulatorDemo.swift` | Simulator only: `-demo <state>` (and `-landscape`) shows each screen with a test pattern, since the simulator has no capture devices |
 | `../Sources/PlugviewUI/SettingsView.swift` | The settings sheet (gear in the controls bar, or ⌘,): shape, fill, playback, card facts, about |
 | `../Sources/PlugviewCapture/MobileCaptureSession.swift` | The iPadOS `CaptureSession`: same calls as the Mac's; card audio into `AVAudioEngine` |
+| `../Sources/PlugviewCapture/MovieRecorder.swift`, `ReplayBuffer.swift` | Recording to Photos and the instant replay buffer |
 | `plugview.xcodeproj` | Hand-written, minimal: one app target, a synchronized `plugview/` folder (new files are picked up without editing the project) and a local reference to the root package |
 
 Why a hand-written project: no project generator (XcodeGen, Tuist) is installed and the repo has no third-party
@@ -49,7 +56,7 @@ offers is logged as `format N: 1920×1080 @ 60 fps yuvs native`, then the active
 
 ## Hardware checklist (the spike's "Done when")
 
-Use the UGREEN 25773 and a 1080p60 source. Record the numbers in `plugview-product/PHASES.md` under 7.0.
+Use the UGREEN 25773 and a 1080p60 source. Keep the numbers with the card, iPad and plugview version.
 
 1. Plug the card: it appears in the launcher (state `ready (1)`). Tap Play. Note the device name.
 2. Formats: copy the `format N` lines and the `active format` line from the log. Is 1920×1080 @ 60 offered, and
@@ -68,7 +75,7 @@ Use the UGREEN 25773 and a 1080p60 source. Record the numbers in `plugview-produ
 9. Replug: unplug while playing (back to waiting), plug again (ready), Play. Repeat 5 times; note any failure.
 10. Go/no-go note: audio works or not, MJPEG cards usable or not, any blocker.
 
-## What is unverified (no iPad or card was available when this was written)
+## What is unverified
 
 - That iPadOS lists the UGREEN 25773 as `.external` and offers its 1080p60 format; that `lockFormat` (written for
   MS2130 cards on macOS) keeps 60 fps on iPadOS.

@@ -21,7 +21,12 @@ swift run plugview --list
 | `make format` | Rewrites files with `swift format` |
 | `make check` | Lint + strict build + tests, same as CI |
 | `make install` | Installs to `~/.local/bin` (`PREFIX=/usr/local` with `sudo` for all users) |
-| `make dist` | Universal release archive and its SHA-256 in `.build/dist` |
+| `make uninstall` | Removes the installed command |
+| `make app` | Universal, ad-hoc signed `plugview.app` in `.build/dist` |
+| `make dist` | Two universal release archives in `.build/dist`, each with its SHA-256: the command tarball and the app zip |
+| `make icon` | Regenerates `AppIcon.icns` from the brand kit (needs `rsvg-convert` and ImageMagick) |
+| `make version` | Prints the version from `Constants.swift` |
+| `make clean` | Deletes `.build` |
 
 ### Windows and Linux
 
@@ -33,6 +38,12 @@ cd linux && cargo fmt --check && cargo clippy --all-targets -- -D warnings && ca
 cd windows && dotnet format Plugview.slnx --verify-no-changes && dotnet test --solution Plugview.slnx
 ```
 
+### iPad
+
+The iPad app in `ios/` is an Xcode project that links the root package's modules. Build it with `xcodebuild` and
+the `plugview-ipad` scheme; [`ios/README.md`](ios/README.md) has the commands and how to run it on your own iPad.
+`make lint` covers its Swift files too.
+
 ## Project layout
 
 ```
@@ -42,6 +53,11 @@ Sources/
     CommandLine/            Argument parsing and --help text
     Selection/              Which video device, audio input, and format to use
     Measurement/            Percentiles and the advice --measure prints
+    Launcher/               Launcher states, device preference and the signal watch
+    Settings/               Saved settings, color range and the release feed
+    Picture/, Replay/       Picture shapes and the instant replay window
+    Diagnostics/            The run marker that detects an unclean exit
+    Text/                   Small text helpers (elapsed time, whole numbers)
   PlugviewCapture/        AVFoundation and Core Audio: capture session, device discovery, format locking,
                           audio buffers, permissions, --measure
   PlugviewUI/             SwiftUI launcher shown when plugview is opened as an app: states, onboarding
@@ -54,11 +70,14 @@ Sources/
     Resources/Info.plist    Embedded in the binary; holds the camera/microphone prompt texts
 Tests/PlugviewCoreTests/  Swift Testing suites for PlugviewCore
   Spec/                     Runs the shared fixtures in spec/fixtures
+Tests/PlugviewUITests/    Brand, localization, accessibility and launcher snapshot tests
+Tests/PlugviewCaptureTests/ The replay buffer with the real encoder on synthetic frames
 spec/                     Behavior every platform must match: rules (README.md), JSON test fixtures, known field
                           issues and the hardware test plan
 windows/                  Windows app (C#): core, capture/display/audio layer, plugview.exe (see windows/README.md)
 linux/                    Linux app (Rust): core and the GTK/GStreamer app (see linux/README.md)
-docs/                     Performance notes and measurements
+ios/                      iPad app (SwiftUI, Xcode project) on the shared modules (see ios/README.md)
+docs/                     Performance notes and measurements, diagnostics after a crash, accessibility checks
 ```
 
 **Rule of thumb:** a decision that can be tested without a capture card belongs in `PlugviewCore`. The

@@ -5,7 +5,7 @@ Checks that only a person with a real card and a real console can do. Each one p
 their app exists (phases 6.2 onward), and again before each release of that platform.
 
 How to run a check: do the steps in order, compare with **Pass when**, and write the result (pass, fail, or what
-you saw) under the phase in `plugview-product/PHASES.md`, with the card, console, computer and plugview version.
+you saw) in the pull request or issue, with the card, console, computer and plugview version.
 When a check says **Record**, the result decides a number or a rule in the spec, so note it exactly.
 
 ## What you need

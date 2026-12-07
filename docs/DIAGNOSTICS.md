@@ -68,8 +68,8 @@ Each step waits for the picture (or the launcher) before the next one. After eac
 2. Unplug the card's USB cable while it plays. The launcher shows "Waiting for signal". Plug it back in: picture and
    sound return.
 3. Unplug the USB cable and plug it back within one second. Picture and sound return.
-4. Unplug the USB cable right after plugging it in, before the picture appears (this is the start race fixed in this
-   phase). The launcher shows "Waiting for signal"; plug in again and it plays.
+4. Unplug the USB cable right after plugging it in, before the picture appears (the start race fixed after 0.4.4).
+   The launcher shows "Waiting for signal"; plug in again and it plays.
 5. Unplug the HDMI cable from the card while it plays. "No signal" shows and the log lists reopen attempts. Plug it
    back: the picture returns without touching the app.
 6. Switch the console off and on (PS5: hold power for rest mode, then wake). The picture returns.

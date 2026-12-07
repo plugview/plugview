@@ -8,6 +8,10 @@ All notable changes to plugview are listed here. The format follows
 
 ### Added
 
+- **plugview for iPad** (not released yet; build it with Xcode, see `ios/README.md`): USB-C iPads with iPadOS 17 or
+  later play a UVC capture card through the same zero-copy preview layer as the Mac, with the controls bar, the
+  signal watch, screenshots to Photos, picture shapes, a settings sheet and keyboard shortcuts. Recording to Photos
+  and instant replay of the last 30 seconds are opt-in in Settings.
 - **Instant replay** in the Mac app: turn it on in View › Picture and Recording… and the controls get a replay button
   that plays the last 30 seconds in a window, with Save to Movies. It encodes every frame in hardware while it is on,
   so it is off by default and never touches the picture you play.
@@ -17,7 +21,7 @@ All notable changes to plugview are listed here. The format follows
   keeps the shape and full screen letterboxes it, still without copying frames.
 - **A settings window** for the picture and recording (View › Picture and Recording…, ⌘;, or the gear in the
   controls), with the playing card's mode, format and sound.
-- **Spanish.** The Mac app and the Linux preview follow the system language (the Windows app too, when it ships); the
+- **Spanish.** The Mac and iPad apps and the Linux preview follow the system language (the Windows app too, when it ships); the
   console checklists have an official Spanish version that every platform shares. The command stays English.
 - **Accessibility**: VoiceOver names and values for every control and announcements for notices, the controls stay up
   while VoiceOver runs, the whole app works from the keyboard (a new Controls menu with M, the arrows, S and R for the
@@ -222,7 +226,9 @@ First public release.
 - Capture runs at the highest scheduling priority and is marked latency-critical, which keeps App Nap
   and timer coalescing away from it.
 
-[Unreleased]: https://github.com/plugview/plugview/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/plugview/plugview/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/plugview/plugview/compare/v0.4.3...v0.4.4
+[0.4.3]: https://github.com/plugview/plugview/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/plugview/plugview/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/plugview/plugview/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/plugview/plugview/compare/v0.3.1...v0.4.0

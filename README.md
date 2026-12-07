@@ -12,7 +12,8 @@ Plug in a capture card, open plugview (or type `plugview`), play.
 
 A tiny, open-source macOS app and command that shows your HDMI capture device (Nintendo Switch, PlayStation,
 Xbox, Steam Deck, camera, …) in a resizable window with sound, as fast as the Mac can draw it. No scenes, no
-sources, no streaming setup. Windows and Linux (the Steam Deck included) have previews.
+sources, no streaming setup. Windows and Linux (the Steam Deck included) have previews, and an iPad app is in the
+works ([`ios/`](ios/README.md), built with Xcode for now).
 
 <p align="center"><img src="docs/images/playing.png" width="860" alt="plugview playing a pixel-art rooftop tennis game at 1080p60 through a UGREEN 25773 capture card, with the controls bar showing volume, screenshot, resolution and full screen"></p>
 <p align="center"><sub>A real capture through a UGREEN 25773. The game is Rooftop Rally, our own pixel-art test scene.</sub></p>
@@ -40,6 +41,9 @@ thing: it opens the capture card and plays, with sound, at the lowest latency th
 - **Your window.** Actual size, zoom, keep on top, full screen; full-range colors for cards that send gray blacks.
 - **Self-check.** `plugview --measure` reports the real frame rate and latency and tells you what to fix.
 - **Zero dependencies.** One native binary, Apple frameworks only. Under 2 MB to download.
+
+Coming in the next release (on `main`, see [CHANGELOG.md](CHANGELOG.md)): recording, instant replay of the last 30
+seconds, picture shapes (4:3, 8:7, 16:10), Spanish, and an [accessibility](docs/ACCESSIBILITY.md) pass.
 
 <table>
   <tr>
@@ -105,7 +109,7 @@ make app                # builds .build/dist/plugview.app
 | Linux x86-64 with GTK 4.16+ and GStreamer 1.24+ | [plugview-linux-x86_64.tar.gz](https://plugview.app/releases/latest/plugview-linux-x86_64.tar.gz) | Unpack, run `./install.sh`: the app with its tray, and the command. See [`linux/`](linux/README.md). |
 
 The Linux app has the Mac's launcher, controls, screenshots, signal watch and a tray icon; the Windows preview is
-a plain window with keys for now. Neither has been run on its own hardware with a capture card yet: reports are
+a plain window with keys for now (the full app is on `main` for the next release). Neither has been run on its own hardware with a capture card yet: reports are
 welcome. The source of each release is at `https://plugview.app/releases/<version>/plugview-<version>-source.tar.gz`.
 
 ### Not notarized yet
@@ -154,7 +158,8 @@ The video fills the window with no title bar. Move the mouse to show the window 
 when the mouse rests. Scroll over the bar to change the volume. The camera button saves a screenshot. The resolution
 panel also has **Full-range colors**: turn it on if blacks look gray and colors washed out (some cards label their
 video's color range wrong); screenshots get the same fix. Drag the video to move the window. Resize it by
-dragging an edge; it keeps the video's aspect ratio and remembers its size and position.
+dragging an edge; it keeps the video's aspect ratio (or, in the next release, the picture shape you pick) and
+remembers its size and position.
 
 ### Menu bar
 
@@ -199,7 +204,8 @@ permission belongs to your terminal app (Terminal, iTerm, Warp, …). If you sai
 - **"cannot be added to the capture session":** another app (OBS, Zoom, …) is using the card. Close it.
 
 Found a bug? [Open an issue](https://github.com/plugview/plugview/issues/new/choose) and include the output
-of `plugview --list` and `plugview --measure`.
+of `plugview --list` and `plugview --measure`. For a crash, [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md) shows how to
+collect the logs and crash reports the next release keeps.
 
 ## Contributing
 

@@ -5,6 +5,9 @@ row is ✓ or marked as a deliberate platform difference. Update this file in th
 
 ✓ done · ◐ partial (preview) · ✗ not yet, with the phase that brings it · — not applicable
 
+The iPad app (`ios/`, not released yet) shares the Mac's modules and has no column here; rows name it where it is
+checked.
+
 ## Brand
 
 The source is the brand kit (`plugview-design/`); the numbers every platform draws with are in
@@ -17,7 +20,7 @@ The source is the brand kit (`plugview-design/`); the numbers every platform dra
 | Dark CRT window in light mode too, title bar included | ✓ | ◐ no title bar, own window buttons with Snap Layouts, dark frame (not run) | ✓ no header bar, dark forced |
 | The mark, the waiting loop, the plug-in intro, the live loop (64-unit geometry, keyframes and easing from `brand.json`) | ✓ tested | ◐ scenes tested, drawn with Direct2D (not run) | ✓ cairo, from `brand.json` |
 | Reduce Motion freezes every animation on its resting frame | ✓ | ◐ Animation effects off (not run) | ✓ `gtk-enable-animations` |
-| App icon from `plugview-icon.svg` | ✓ | ✗ 6.6 (.ico, MSIX tiles) | ✗ 6.10 (hicolor SVG and symbolic) |
+| App icon from `plugview-icon.svg` | ✓ | ✗ 6.6 (.ico, MSIX tiles) | ◐ hicolor SVG (Flatpak and `install.sh`), no symbolic icon yet |
 | Menu bar / tray icon: empty, signal, playing | ✓ | ◐ drawn from `brand.json`, light and dark taskbar (not run) | ✓ drawn from `brand.json` (bone on every panel) |
 | Lowercase `plugview`, no emojis, words or line icons only | ✓ | ✓ (text so far) | ✓ (text so far) |
 | Control icons from the platform's own set | ✓ SF Symbols | ◐ Segoe Fluent Icons, MDL2 on Windows 10 (not run) | ✓ Adwaita symbolic |
@@ -64,7 +67,7 @@ The source is the brand kit (`plugview-design/`); the numbers every platform dra
 | Closing releases the card; stays in the menu bar / tray | ✓ | ◐ (not run) | ✓ checked under Xvfb; quits without a tray |
 | Launch at login | ✓ | ◐ Run key; StartupTask in the Store package (not run) | ✓ XDG autostart; Background portal in Flatpak (6.10) |
 | Permissions explained before the system asks | ✓ | ◐ Store package: onboarding, then Windows' prompt; denied screen opens Settings (not run) | — device access, `video` group |
-| Update check from the feed | ✓ | — Store updates (6.6) | — Flathub updates (6.10) |
+| Update check from the feed | ✓ | — Store updates (6.6) | ✗ the core reads the feed, the app does not check it; the Flatpak is a direct download, not on Flathub |
 | Signed and trusted install | ✗ 3.1 Developer ID | ✗ 6.6 Microsoft Store | ✗ 6.10 Flathub |
 
 ## Command
@@ -74,4 +77,4 @@ The source is the brand kit (`plugview-design/`); the numbers every platform dra
 | Same options, messages and exit codes (spec fixtures) | ✓ | ✓ | ✓ |
 | `--list` in the spec's layout | ✓ | ◐ (not run yet) | ✓ checked on macOS |
 | `--measure` with the same report and advice for the platform | ✓ | ◐ (not run yet) | ✓ checked on macOS |
-| `plugview` on the PATH | ✓ | ✗ 6.5 MSIX alias | ✗ 6.10 |
+| `plugview` on the PATH | ✓ | ✗ 6.5 MSIX alias | ✓ `install.sh` (`~/.local/bin`); in the Flatpak, `flatpak run app.plugview.plugview` |

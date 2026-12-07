@@ -6,7 +6,7 @@ and what plugview does about each one. Every entry is checked on real hardware i
 [hardware-test-plan.md](hardware-test-plan.md) (column **Test**).
 
 **Status:** **Done** means implemented and tested. **Core** means the shared logic is in the spec and in all three
-cores, but the platform still has to wire it up. **Planned** names the phase in `plugview-product/PHASES.md`.
+cores, but the platform still has to wire it up. **Planned** names the phase in the project's work plan.
 **Help** means plugview can only explain it; the fix is on the console or the computer.
 
 Platforms: M macOS, W Windows, L Linux, D Steam Deck.
@@ -15,9 +15,9 @@ Platforms: M macOS, W Windows, L Linux, D Steam Deck.
 
 | ID | What users see | Where | What plugview does | Status | Test |
 | --- | --- | --- | --- | --- | --- |
-| K01 | Black picture from a PlayStation (sound may still work) | all | HDCP is on by default on PS4/PS5 and always on over PS3 HDMI. `signalHints` shows the HDCP help after 3 s of black frames | Core; wire up: M 1.12, W 6.4, L 6.8 | M5, W5, L5 |
-| K02 | Picture works on the home screen, then drops out or flickers in a game | all | The console switched to 4K, 120 Hz or VRR, which the card cannot capture. `signalWatch` reopens the card and, after 3 tries, shows the checklist (1080p, 120 Hz and VRR off) | Core; wire up: M 1.12, W 6.4, L 6.8 | M4, W4, L4 |
-| K03 | Picture freezes on the last frame after a resolution change, a console wake, or the computer's sleep | all | Show "No signal", never a frozen frame, and reopen with backoff (`signalWatch`). Windows: handle `MF_SOURCE_READERF_*MEDIATYPECHANGED` and `WM_POWERBROADCAST`. Linux: logind `PrepareForSleep`, then reopen by stable identity, never by `/dev/videoN` | Core; wire up: M 1.12, W 6.2, L 6.7 | M4, W4, L4, D3 |
+| K01 | Black picture from a PlayStation (sound may still work) | all | HDCP is on by default on PS4/PS5 and always on over PS3 HDMI. `signalHints` shows the HDCP help after 3 s of black frames | Done (M); wired, not run on hardware: W, L | M5, W5, L5 |
+| K02 | Picture works on the home screen, then drops out or flickers in a game | all | The console switched to 4K, 120 Hz or VRR, which the card cannot capture. `signalWatch` reopens the card and, after 3 tries, shows the checklist (1080p, 120 Hz and VRR off) | Done (M); wired, not run on hardware: W, L | M4, W4, L4 |
+| K03 | Picture freezes on the last frame after a resolution change, a console wake, or the computer's sleep | all | Show "No signal", never a frozen frame, and reopen with backoff (`signalWatch`). Windows: handle `MF_SOURCE_READERF_*MEDIATYPECHANGED` and `WM_POWERBROADCAST`. Linux: logind `PrepareForSleep`, then reopen by stable identity, never by `/dev/videoN` | Done (M); wired, not run on hardware: W, L | M4, W4, L4, D3 |
 | K04 | Washed-out, grey picture from PS5, Xbox or Switch 2 | all | The console sends HDR; USB cards pass it as SDR. Help text: turn HDR off on the console. Detection needs real captured frames first | Help; detection after the test plan collects frames | M6, W6 |
 | K05 | Grey blacks or crushed shadows | all | Wrong RGB/YUV range. M: Full-range colors switch. W: set the input color space on the D3D11 video processor (default limited BT.709 at 720p and up, BT.601 below; MJPEG is full range), with Auto/Limited/Full per card. L: same defaults through GStreamer colorimetry | Done (M); Planned W 6.4, L 6.8 | M6, W6, L6 |
 | K06 | Box says 1080p60, picture is choppy | all | Cheap cards list modes they cannot deliver. `--measure` flags the delivered rate (`lowFrameRate`) | Done | M2, W2, L2 |
@@ -25,7 +25,7 @@ Platforms: M macOS, W Windows, L Linux, D Steam Deck.
 | K08 | High CPU, dropped frames on MJPEG-only cards | W, L | W: Source Reader with a DXGI device manager and hardware transforms, NV12 out as D3D11 textures. L: `vajpegdec` when VA reports JPEG baseline, else `jpegdec`, chosen once per card and GPU; NVIDIA uses software decode | Planned W 6.2, L 6.7 | W2, L2 |
 | K09 | Viewers lag 100-300 ms behind the TV | all | The newest frame always wins: at most one pending read, one frame in flight. W: flip-model swap chain, waitable, maximum frame latency 1. L: sink `sync=false`, leaky queue of 1. M: preview layer, no queue | Done (M); Planned W 6.2, L 6.7 | M1, W1, L1 |
 | K10 | Judder at 144 Hz, a hitch every few seconds at 59.94 fps | all | Present frames as they arrive, never on a timer. `--measure` flags a refresh rate that is not a multiple of the frame rate | Done (advice); Planned W 6.2, L 6.7 | M7, W7, L7 |
-| K11 | Stretched or blurry picture: 4:3 retro consoles, Steam Deck's 16:10, pixel art | all | The window keeps the video's aspect ratio. Planned: aspect presets (4:3, 8:7, 16:10) and integer scaling with nearest-neighbor filtering, both zero-copy | Done (aspect); Planned 4.2 | M8 |
+| K11 | Stretched or blurry picture: 4:3 retro consoles, Steam Deck's 16:10, pixel art | all | The window keeps the video's aspect ratio. Planned: aspect presets (4:3, 8:7, 16:10) and integer scaling with nearest-neighbor filtering, both zero-copy | Done (aspect); presets on `main` (Unreleased); integer scaling planned 4.2 | M8 |
 | K12 | Odd timings from retro scalers, or 480i combing | all | Help text: use the scaler's CEA 720p/1080p output. Deinterlacing is out of scope until there is demand | Help | — |
 
 ## Devices
@@ -36,7 +36,7 @@ Platforms: M macOS, W Windows, L Linux, D Steam Deck.
 | K14 | The laptop camera, an iPhone, a Windows Hello IR camera or a virtual camera opens instead of the card | all | Transport classification (`spec/README.md`): built-in, virtual and phone cameras are never auto-picked. W: IR sensor cameras count as built-in | Done (rules); Planned per platform | M3, W3, L3 |
 | K15 | Two identical cards swap, or one plays the other's sound | all | Audio pairs by model ID first (ContainerId on W, USB parent on L). The pick is remembered by unique ID, which encodes the port | Done | W3, L3 |
 | K16 | "The device is in use", or a black picture while OBS, Discord or a browser has the card | all | Map the error to "The card is open in another app (OBS, Discord, Camera). Close it, then plugview retries." W: `0xC00D3704`, `0xC00D3EA3`, `0xC00D3EA2`; L: `EBUSY`; plus a retry | Planned W 6.2, L 6.7; M check | M9, W9, L9 |
-| K17 | Unplug and replug, and the app needs the card picked again | all | Reopen automatically when the same card returns. L in Flatpak: udev events do not reach the sandbox, so watch `/dev` with inotify and debounce 1 s | Done (M); Planned W 6.5, L 6.9 | M3, W3, L3 |
+| K17 | Unplug and replug, and the app needs the card picked again | all | Reopen automatically when the same card returns. L in Flatpak: udev events do not reach the sandbox, so watch `/dev` with inotify and debounce 1 s | Done (M); wired, not run on hardware: W (device watcher), L (the Flatpak watches `/dev`) | M3, W3, L3 |
 | K18 | The card does not show up at all (original Elgato HD60 S, older AVerMedia and Razer cards) | all | Those cards need their maker's driver and are not UVC. Help text plus the cards page on the site | Help; site 6.11 | — |
 | K19 | Cam Link 4K hangs when the format changes; the format list depends on the input signal | all | Re-query formats on every open, never cycle formats while probing, and reopen fully after a failed format change | Planned W 6.2, L 6.7 | W2, L2 |
 | K20 | MS2109 appears only as a sound card (old Linux kernels) | L | Detect "MacroSilicon audio without a video node" and explain the kernel cause; Flatpak cannot install udev rules | Planned L 6.7 | L1 |
@@ -63,7 +63,7 @@ Platforms: M macOS, W Windows, L Linux, D Steam Deck.
 | K31 | Black picture only on PCs with ESET or Kaspersky | W | Antivirus webcam protection. If the card opens but sends nothing for 3 s while Windows allows the app, name the antivirus (Security Center) in the help | Planned W 6.4 | W17 |
 | K32 | Screen dims or the computer sleeps during a cutscene | all | Keep the display awake while frames flow, release on no signal or close | Done (M); Planned W 6.4, L 6.8 | M17 |
 | K33 | Confetti or balloons over the game (macOS Reactions) | M | Reaction gestures start off (`NSCameraReactionEffectGesturesEnabledDefault`) | Done | M18 |
-| K34 | No tray icon on GNOME | L | Show the tray only when a StatusNotifierItem host exists; otherwise quit on close | Planned L 6.9 | L13 |
+| K34 | No tray icon on GNOME | L | Show the tray only when a StatusNotifierItem host exists; otherwise quit on close | Done (L), checked with a stub tray host | L13 |
 | K35 | Flatpak rejected, or the camera portal shows black | L | Direct V4L2 with `--device=all`, justified as OBS's precedent (the portal lacks MJPEG coverage and dmabuf); permissions settled before the first release | Planned L 6.10 | L14 |
 | K36 | Video costs power and latency on Linux although the GPU could scan it out | L | Keep the video the only child of `GtkGraphicsOffload` with `black-background`, no rounded corners or opacity over it, controls outside it. Report dmabuf/gl/sysmem and offload state in diagnostics. X11 and NVIDIA take the GL path | Planned L 6.7 | L1 |
 | K37 | Steam Deck Game Mode: no window controls, controller arrives as mouse/keys | D | Detect gamescope: start full screen, single-key actions (F, M, S, Q, Esc), no pointer precision needed | Planned L 6.8 | D2 |
