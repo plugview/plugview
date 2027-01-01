@@ -108,3 +108,8 @@ The encoders' bit rates were checked on moving 1080p60 video from the same card.
 next to the bit rate, or it plans for 30 fps (Small came out at 15 Mb/s instead of 8). Now: Small 8.0, High 24.7, Automatic
 23.7 Mb/s. Instant replay has a cap per second as well as an average, because busy scenes reached 35 Mb/s in memory: 11 to
 16 Mb/s now, never over 24. Every file had 60.00 fps with no gap over 16.7 ms.
+
+Longer checks on the same card (2026-12-31): a 7-minute recording with a 60-second replay kept had 60.00 fps with no gap, and
+memory stayed at 252 to 260 MB. The sound delay held 100 ms for 70 seconds and 300 ms for 30 seconds of card audio without
+a skipped or missing buffer after the start. Known limit: entering or leaving full screen during a recording loses 0.1 to
+0.2 seconds of it while macOS animates; the mini player loses nothing.
