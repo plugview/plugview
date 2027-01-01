@@ -11,6 +11,7 @@ extension AppDelegate: NSMenuItemValidation {
         if let license {
             playerOptions.proAccess = license.model.status.proAccess
             license.model.onStatusChange = { [weak self] in self?.proAccessDidChange() }
+            license.model.didActivate = { [weak self] in self?.controls.toast = Toast(icon: .signal, message: localized("Pro is on. Enjoy!")) }
         }
         playerOptions.load { options in
             options.allowsRecording = settings.allowsRecording

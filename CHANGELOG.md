@@ -12,6 +12,10 @@ All notable changes to plugview are listed here. The format follows
   Pro is on sale they stay a free preview. When it does, nothing you saved is lost, clips stay yours to open and share, and
   playing, shapes, sharp pixels, color fixes and screenshots stay free.
 
+### Changed
+
+- Plainer words in Settings and in messages, in English and Spanish.
+
 ### Fixed
 
 - Copy, paste, cut, undo and select all now work in the app's text boxes; the Mac app had no Edit menu.

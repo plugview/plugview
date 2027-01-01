@@ -21,14 +21,14 @@
                 }
             }
             if license.status == .none { benefits }
-            Text(localized("One key works on 3 computers. plugview renews it by itself about once a month and keeps working offline for 14 days after that."))
+            Text(localized("Your key works on 3 computers. plugview checks it about once a month, and you can be offline for 14 days more."))
                 .font(BrandFonts.sans(12)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
         }
 
         @ViewBuilder private var statusRow: some View {
             switch license.status {
             case .none:
-                SettingsRow(title: localized("Free"), detail: localized("Playing is free forever. Pro adds what you do with the picture.")) {
+                SettingsRow(title: localized("Free"), detail: localized("You can always play for free. Pro adds the extras below.")) {
                     HStack(spacing: 8) {
                         progress
                         Link(localized("Get Pro"), destination: Links.pro).buttonStyle(PanelButtonStyle(isPrimary: true))
@@ -36,7 +36,8 @@
                 }
             case .active(let date):
                 SettingsRow(
-                    title: localized("Pro is active"), detail: localized("Works offline until \(date.formatted(date: .long, time: .omitted)).")
+                    title: localized("Pro is active"),
+                    detail: localized("Thank you for supporting plugview. You can be offline until \(date.formatted(date: .long, time: .omitted)).")
                 ) {
                     HStack(spacing: 8) {
                         progress
@@ -44,7 +45,7 @@
                     }
                 }
             case .expired:
-                SettingsRow(title: localized("Pro needs to check in"), detail: localized("Connect to the internet and try again.")) {
+                SettingsRow(title: localized("Pro is paused"), detail: localized("Go online once and it comes back.")) {
                     HStack(spacing: 8) {
                         progress
                         Button(localized("Try again"), action: license.refresh).buttonStyle(PanelButtonStyle(isPrimary: true)).disabled(license.isWorking)

@@ -119,7 +119,7 @@ struct ShapeSettings: View {
             Divider().overlay(Palette.line)
             SettingsToggle(
                 title: localized("Cut off black side bars"),
-                detail: localized("For a console that already sends black bars around its picture. Off, the whole picture is squeezed into the shape."),
+                detail: localized("For consoles that already send black bars at the sides. If it is off, the whole picture is squeezed to fit."),
                 isOn: $options.cropsToShape)
         }
     }
@@ -171,7 +171,7 @@ struct CaptureToggles: View {
         SettingsToggle(
             title: localized("Record button"),
             detail: localized(
-                "Adds a record button to the controls. Videos go to \(options.saveDestination) with the card's sound. Off keeps the picture path as light as possible."
+                "Adds a record button to the controls. Videos are saved in \(options.saveDestination), with sound."
             ),
             isOn: options.proSwitch(\.allowsRecording)
         )
@@ -180,7 +180,7 @@ struct CaptureToggles: View {
         SettingsToggle(
             title: localized("Instant replay"),
             detail: localized(
-                "Keeps the last \(options.replayLength.rawValue) seconds so you can watch or save a moment after it happens. Encodes every frame while on, which uses more battery."
+                "Keeps the last \(options.replayLength.rawValue) seconds, so you can see a play again or save it. Uses more battery while it is on."
             ),
             isOn: options.proSwitch(\.keepsReplay)
         )

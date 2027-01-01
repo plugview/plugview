@@ -264,7 +264,7 @@ struct UpdateRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(localized("\(version) is available")).foregroundStyle(Palette.signal)
                 // Until plugview is signed with a Developer ID, macOS sees every build as a new app.
-                if canInstall { Text(localized("macOS asks for camera access again after it")).font(BrandFonts.sans(11)).foregroundStyle(Palette.muted) }
+                if canInstall { Text(localized("macOS will ask for camera access again")).font(BrandFonts.sans(11)).foregroundStyle(Palette.muted) }
             }
         case .installing(let version, let progress):
             Text(progress < 1 ? localized("Downloading \(version)… \(Int((progress * 100).rounded()))%") : localized("Installing \(version)…")).foregroundStyle(

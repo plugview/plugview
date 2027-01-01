@@ -37,7 +37,7 @@ final class LicenseController {
     }
 
     private func savedEntitlement() -> Entitlement? {
-        guard let token = LicenseKeychain.entitlement, let deviceID = try? LicenseKeychain.deviceID() else { return nil }
+        guard let token = LicenseStore.entitlement, let deviceID = try? LicenseStore.deviceID() else { return nil }
         return try? verifyEntitlement(token, publicKey: configuration.publicKey, deviceID: deviceID)
     }
 
@@ -46,19 +46,19 @@ final class LicenseController {
     }
 
     private func activate(key: String) {
-        work { [client] deviceID in
+        work(then: model.didActivate) { [client] deviceID in
             try await client.activate(key: key, deviceID: deviceID, deviceName: Host.current().localizedName ?? "Mac")
         }
     }
 
     /// An automatic renewal that fails says nothing while Pro still works; it is tried again later.
     private func refresh(isAutomatic: Bool = false) {
-        guard let token = LicenseKeychain.entitlement else { return }
+        guard let token = LicenseStore.entitlement else { return }
         work(isAutomatic: isAutomatic) { [client] deviceID in try await client.refresh(entitlement: token, deviceID: deviceID) }
     }
 
     private func deactivate() {
-        guard let token = LicenseKeychain.entitlement else { return }
+        guard let token = LicenseStore.entitlement else { return }
         work { [client] deviceID in
             try await client.deactivate(entitlement: token, deviceID: deviceID)
             return nil
@@ -66,22 +66,23 @@ final class LicenseController {
     }
 
     /// Runs one request and keeps the entitlement it returns; `nil` means this Mac has none any more.
-    private func work(isAutomatic: Bool = false, _ request: @escaping (UUID) async throws -> String?) {
+    private func work(isAutomatic: Bool = false, then done: @escaping () -> Void = {}, _ request: @escaping (UUID) async throws -> String?) {
         guard !model.isWorking else { return }
         model.isWorking = true
         model.errorMessage = nil
         Task {
             defer { model.isWorking = false }
             do {
-                let deviceID = try LicenseKeychain.deviceID()
+                let deviceID = try LicenseStore.deviceID()
                 guard let token = try await request(deviceID) else {
                     forget()
                     return
                 }
                 // Checked before it is kept: a token this app cannot verify would read as "no license" later.
                 let entitlement = try verifyEntitlement(token, publicKey: configuration.publicKey, deviceID: deviceID)
-                try LicenseKeychain.saveEntitlement(token)
+                try LicenseStore.saveEntitlement(token)
                 model.status = Self.status(of: entitlement)
+                done()
             } catch let error as LicenseError {
                 // Only a clear "no" from the server ends a license; a bad connection never does.
                 if model.status != .none && (error == .revoked || error == .notActivated) { forget() }
@@ -89,20 +90,20 @@ final class LicenseController {
                 model.errorMessage = Self.message(for: error)
             } catch {
                 printError("license: \(error)")
-                model.errorMessage = localized("The license could not be saved or checked.")
+                model.errorMessage = localized("plugview could not save your license on this Mac.")
             }
         }
     }
 
     private func forget() {
-        LicenseKeychain.deleteEntitlement()
+        LicenseStore.deleteEntitlement()
         model.status = .none
     }
 
     private static func message(for error: LicenseError) -> String {
         switch error {
-        case .unknownKey: localized("That key is not valid. Check it against the email it came in.")
-        case .revoked: localized("This license was refunded or canceled.")
+        case .unknownKey: localized("That key does not work. Copy it again from the email, from PLUG to the last letter.")
+        case .revoked: localized("This license is no longer active. If that is a mistake, write to us at plugview.app.")
         case .noSeatsLeft: localized("This key is already on every computer it allows. Deactivate one of them first.")
         case .tooManyAttempts: localized("Too many tries. Wait an hour and try again.")
         case .notActivated: localized("This Mac is not activated any more. Enter your key again.")

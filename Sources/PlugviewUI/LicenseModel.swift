@@ -14,7 +14,7 @@ public enum LicenseStatus: Equatable, Sendable {
     }
 }
 
-/// The Pro pane's state; the app talks to the licensing server and the Keychain.
+/// The Pro pane's state; the app talks to the licensing server and keeps the license.
 @MainActor
 @Observable
 public final class LicenseModel {
@@ -26,6 +26,8 @@ public final class LicenseModel {
     public var refresh: () -> Void = {}
     public var deactivate: () -> Void = {}
     public var onStatusChange: () -> Void = {}
+    /// The user just entered a key and it worked.
+    public var didActivate: () -> Void = {}
 
     public init() {}
 }

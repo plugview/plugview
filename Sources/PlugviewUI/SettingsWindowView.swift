@@ -75,12 +75,12 @@
             SettingsSection(title: localized("GENERAL")) {
                 SettingsToggle(
                     title: localized("Open when a card is plugged in"),
-                    detail: localized("Needs plugview in the menu bar: keep it running, or launch it at login."),
+                    detail: localized("plugview has to be open, or waiting in the menu bar."),
                     isOn: Binding(get: { menuBar.opensOnPlugIn }, set: { menuBar.setOpensOnPlugIn($0) }))
                 line
                 SettingsToggle(
                     title: localized("Stay in the menu bar when closed"),
-                    detail: localized("Closing the window releases the card; plugview keeps watching for it here."),
+                    detail: localized("Close the window and plugview waits up here for the next card."),
                     isOn: Binding(get: { menuBar.keepsRunningInMenuBar }, set: { menuBar.setKeepsRunningInMenuBar($0) }))
                 if menuBar.canLaunchAtLogin {
                     line
@@ -138,12 +138,12 @@
             }
             note(
                 options.pictureCardName == nil
-                    ? localized("No card is connected: this shape is for every card without its own.") : localized("plugview remembers these for each card."))
+                    ? localized("No card is connected. These choices apply to any new card.") : localized("plugview remembers these for each card."))
         }
 
         @ViewBuilder private var soundPane: some View {
             SettingsSection(title: localized("SOUND")) {
-                SettingsRow(title: localized("Volume"), detail: localized("Only plugview's volume, remembered between launches.")) {
+                SettingsRow(title: localized("Volume"), detail: localized("Changes the volume of plugview, not of the whole Mac.")) {
                     HStack(spacing: 10) {
                         VolumeTrack(percent: controls.effectiveVolumePercent, onChange: controls.setVolume)
                         Text("\(controls.effectiveVolumePercent)%").font(BrandFonts.mono(12)).monospacedDigit().frame(width: 40, alignment: .trailing)
@@ -193,7 +193,7 @@
                     .buttonStyle(PanelButtonStyle(isPrimary: false))
                 }
             }
-            note(localized("Changing recording, its quality or replay restarts the picture for a moment. During a recording, it waits until you stop."))
+            note(localized("The picture blinks once when you change these. If you are recording, the change waits until you stop."))
         }
 
         private var shortcutsPane: some View {
@@ -274,7 +274,7 @@
                 .padding(14)
                 .requiresPro(options)
             }
-            Text(localized("Saving under a name you already have replaces it. Switch profiles from the controls or the menu bar."))
+            Text(localized("If you use a name you already have, the new setup replaces it. You can switch profiles from the controls or the menu bar."))
                 .font(BrandFonts.sans(12)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
         }
 
