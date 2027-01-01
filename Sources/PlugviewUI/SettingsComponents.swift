@@ -125,33 +125,66 @@ struct ShapeSettings: View {
     }
 }
 
-/// Marks a card of features that will belong to plugview Pro.
-struct ProPreviewLabel: View {
+/// Marks a card of plugview Pro features: a preview, the way to get Pro while locked, nothing once unlocked.
+struct ProLabel: View {
+    let options: PlayerOptions
+
     var body: some View {
-        Text(localized("Pro preview: free for now")).font(BrandFonts.mono(11, .medium, relativeTo: .caption)).foregroundStyle(Palette.signal)
+        switch options.proAccess {
+        case .preview: text(localized("Pro preview: free for now")).padding(.horizontal, 14).padding(.top, 14)
+        case .locked:
+            HStack {
+                text(localized("Part of plugview Pro"))
+                Spacer()
+                Button(localized("See Pro")) { options.pane = .pro }.buttonStyle(PanelButtonStyle(isPrimary: true))
+            }
             .padding(.horizontal, 14).padding(.top, 14)
+        case .unlocked: EmptyView()
+        }
+    }
+
+    private func text(_ text: String) -> some View {
+        Text(text).font(BrandFonts.mono(11, .medium, relativeTo: .caption)).foregroundStyle(Palette.signal)
     }
 }
 
-/// Recording and instant replay on or off, labelled as the Pro features they will become.
+extension View {
+    /// Dims and disables Pro controls while they are locked.
+    func requiresPro(_ options: PlayerOptions) -> some View {
+        disabled(!options.proAccess.isAllowed).opacity(options.proAccess.isAllowed ? 1 : 0.45)
+    }
+}
+
+extension PlayerOptions {
+    /// What a saved Pro switch shows: off while locked, because it does nothing then.
+    fileprivate func proSwitch(_ path: ReferenceWritableKeyPath<PlayerOptions, Bool>) -> Binding<Bool> {
+        Binding(get: { self.proAccess.isAllowed && self[keyPath: path] }, set: { self[keyPath: path] = $0 })
+    }
+}
+
+/// Recording and instant replay on or off, labelled as the Pro features they are.
 struct CaptureToggles: View {
-    @Bindable var options: PlayerOptions
+    let options: PlayerOptions
 
     var body: some View {
-        ProPreviewLabel()
+        ProLabel(options: options)
         SettingsToggle(
             title: localized("Record button"),
             detail: localized(
                 "Adds a record button to the controls. Videos go to \(options.saveDestination) with the card's sound. Off keeps the picture path as light as possible."
             ),
-            isOn: $options.allowsRecording)
+            isOn: options.proSwitch(\.allowsRecording)
+        )
+        .requiresPro(options)
         Divider().overlay(Palette.line)
         SettingsToggle(
             title: localized("Instant replay"),
             detail: localized(
                 "Keeps the last \(options.replayLength.rawValue) seconds so you can watch or save a moment after it happens. Encodes every frame while on, which uses more battery."
             ),
-            isOn: $options.keepsReplay)
+            isOn: options.proSwitch(\.keepsReplay)
+        )
+        .requiresPro(options)
     }
 }
 

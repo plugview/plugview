@@ -288,8 +288,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         diagnostics.record("starting \(video.name)")
         do {
             // A terminal launch never records or keeps a replay, so its session is exactly as in v0.1.
-            let recordingQuality = launchMode == .app && settings.allowsRecording ? settings.recordingQuality : nil
-            let keepsReplay = launchMode == .app && settings.keepsReplay
+            let recordingQuality = launchMode == .app ? allowedRecordingQuality : nil
+            let keepsReplay = launchMode == .app && isReplayAllowed
             let audioDelayMs = launchMode == .app ? settings.pictureSetup(forDevice: video.uniqueID).audioDelayMs : 0
             if controls.recordingStartedAt != nil { capture.stopRecording() }
             let activeCapture = try await capture.start(

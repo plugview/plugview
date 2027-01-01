@@ -17,11 +17,23 @@ final class LicenseController {
         model.deactivate = { [weak self] in self?.deactivate() }
     }
 
-    /// Reads the saved entitlement (no network), and renews it when it is due.
+    /// Reads the saved entitlement (no network), renews it when it is due, and looks again every few hours: plugview can
+    /// stay in the menu bar for months.
     func start() {
+        checkSavedEntitlement()
+        Task { [weak self] in
+            while true {
+                try? await Task.sleep(for: .seconds(Tuning.licenseCheckIntervalSeconds))
+                guard let self else { return }
+                self.checkSavedEntitlement()
+            }
+        }
+    }
+
+    private func checkSavedEntitlement() {
         guard let entitlement = savedEntitlement() else { return }
         model.status = Self.status(of: entitlement)
-        if entitlement.needsRefresh(at: .now) { refresh() }
+        if entitlement.needsRefresh(at: .now) { refresh(isAutomatic: true) }
     }
 
     private func savedEntitlement() -> Entitlement? {
@@ -39,9 +51,10 @@ final class LicenseController {
         }
     }
 
-    private func refresh() {
+    /// An automatic renewal that fails says nothing while Pro still works; it is tried again later.
+    private func refresh(isAutomatic: Bool = false) {
         guard let token = LicenseKeychain.entitlement else { return }
-        work { [client] deviceID in try await client.refresh(entitlement: token, deviceID: deviceID) }
+        work(isAutomatic: isAutomatic) { [client] deviceID in try await client.refresh(entitlement: token, deviceID: deviceID) }
     }
 
     private func deactivate() {
@@ -53,7 +66,7 @@ final class LicenseController {
     }
 
     /// Runs one request and keeps the entitlement it returns; `nil` means this Mac has none any more.
-    private func work(_ request: @escaping (UUID) async throws -> String?) {
+    private func work(isAutomatic: Bool = false, _ request: @escaping (UUID) async throws -> String?) {
         guard !model.isWorking else { return }
         model.isWorking = true
         model.errorMessage = nil
@@ -72,6 +85,7 @@ final class LicenseController {
             } catch let error as LicenseError {
                 // Only a clear "no" from the server ends a license; a bad connection never does.
                 if model.status != .none && (error == .revoked || error == .notActivated) { forget() }
+                if isAutomatic, error == .unreachable, case .active = model.status { return }
                 model.errorMessage = Self.message(for: error)
             } catch {
                 printError("license: \(error)")
@@ -89,7 +103,7 @@ final class LicenseController {
         switch error {
         case .unknownKey: localized("That key is not valid. Check it against the email it came in.")
         case .revoked: localized("This license was refunded or canceled.")
-        case .noSeatsLeft: localized("This key is already on 3 computers. Deactivate one of them first.")
+        case .noSeatsLeft: localized("This key is already on every computer it allows. Deactivate one of them first.")
         case .tooManyAttempts: localized("Too many tries. Wait an hour and try again.")
         case .notActivated: localized("This Mac is not activated any more. Enter your key again.")
         case .unreachable: localized("The license server did not answer. Check your connection and try again.")

@@ -108,17 +108,19 @@
                     isOn: $options.usesWholePixels)
             }
             SettingsSection(title: localized("LOOK")) {
-                ProPreviewLabel()
+                ProLabel(options: options)
+                let shownLook = options.proAccess.isAllowed ? options.look : .none
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 8) {
                         ForEach(PictureLook.allCases, id: \.self) { look in
-                            LookChip(look: look, isSelected: options.look == look) { options.look = look }
+                            LookChip(look: look, isSelected: shownLook == look) { options.look = look }
                         }
                     }
-                    Text(options.look.detail).font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
+                    Text(shownLook.detail).font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
                 }
                 .padding(14)
-                if options.look != .none {
+                .requiresPro(options)
+                if shownLook != .none {
                     line
                     SettingsRow(title: localized("Strength")) {
                         ChoiceChips(choices: LookStrength.allCases, selection: $options.lookStrength) { $0.title }
@@ -253,7 +255,7 @@
 
         var body: some View {
             SettingsSection(title: localized("PROFILES")) {
-                ProPreviewLabel()
+                ProLabel(options: options)
                 if controls.profiles.isEmpty {
                     Text(localized("A profile keeps the shape, look, colors and sound delay for one console. Set them up, then save them here."))
                         .font(BrandFonts.sans(13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(14)
@@ -270,6 +272,7 @@
                         .disabled(ConsoleProfile.normalizedName(name) == nil)
                 }
                 .padding(14)
+                .requiresPro(options)
             }
             Text(localized("Saving under a name you already have replaces it. Switch profiles from the controls or the menu bar."))
                 .font(BrandFonts.sans(12)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
@@ -282,6 +285,7 @@
                         Label(localized("In use"), systemImage: "checkmark").font(BrandFonts.mono(12)).foregroundStyle(Palette.signal)
                     } else {
                         Button(localized("Use")) { controls.applyProfile(profile) }.accessibilityLabel(localized("Use \(profile.name)"))
+                            .requiresPro(options)
                     }
                     Button {
                         options.deleteProfile(profile)

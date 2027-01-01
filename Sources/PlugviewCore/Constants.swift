@@ -28,6 +28,9 @@ public enum Tuning {
     /// Seconds between automatic update checks from the app (one a day).
     public static let updateCheckIntervalSeconds = 24.0 * 60 * 60
 
+    /// Seconds between looks at the saved Pro license while plugview keeps running; only a due renewal uses the network.
+    public static let licenseCheckIntervalSeconds = 6.0 * 60 * 60
+
     /// How long `plugview --measure` samples the capture pipeline.
     public static let measurementSeconds = 5.0
 

@@ -359,7 +359,7 @@
 "This Mac is not activated any more. Enter your key again." = "Esta Mac ya no está activada. Escribe tu clave de nuevo.";
 "This file cannot be played." = "Este archivo no se puede reproducir.";
 "This frees one of your 3 computers. You need your key to activate it again." = "Esto libera una de tus 3 computadoras. Necesitas tu clave para activarla de nuevo.";
-"This key is already on 3 computers. Deactivate one of them first." = "Esta clave ya está en 3 computadoras. Desactiva una primero.";
+"This key is already on every computer it allows. Deactivate one of them first." = "Esta clave ya está en todas las computadoras que permite. Desactiva una primero.";
 "This license was refunded or canceled." = "Esta licencia fue reembolsada o cancelada.";
 "Too many tries. Wait an hour and try again." = "Demasiados intentos. Espera una hora e inténtalo de nuevo.";
 "Trim" = "Recortar";
@@ -368,3 +368,16 @@
 "Use" = "Usar";
 "Use %@" = "Usar %@";
 "Works offline until %@." = "Funciona sin conexión hasta el %@.";
+
+/* plugview Pro on sale */
+"A profile for each console" = "Un perfil para cada consola";
+"Get Pro" = "Obtener Pro";
+"Instant replay: watch or save the last seconds" = "Repetición instantánea: mira o guarda los últimos segundos";
+"Lost your key?" = "¿Perdiste tu clave?";
+"Part of plugview Pro" = "Parte de plugview Pro";
+"Recording, with the console's sound" = "Grabación, con el sonido de la consola";
+"Retro looks: scanlines, picture tube, handheld" = "Estilos retro: líneas, cinescopio, portátil";
+"See Pro" = "Ver Pro";
+"WHAT PRO ADDS" = "QUÉ AGREGA PRO";
+"https://plugview.app/license/" = "https://plugview.app/es/licencia/";
+"https://plugview.app/pro/" = "https://plugview.app/es/pro/";

@@ -86,6 +86,9 @@ public struct MenuBarView: View {
 enum Links {
     static let guide = URL(string: "https://plugview.app/guide/") ?? URL(filePath: "/")
     static let troubleshooting = URL(string: "https://plugview.app/guide/#troubleshooting") ?? URL(filePath: "/")
+    // The Spanish table holds the Spanish pages.
+    static var pro: URL { URL(string: localized("https://plugview.app/pro/")) ?? guide }
+    static var findKey: URL { URL(string: localized("https://plugview.app/license/")) ?? guide }
     static let issues = URL(string: "https://github.com/plugview/plugview/issues") ?? URL(filePath: "/")
 }
 

@@ -8,6 +8,10 @@ import SwiftUI
 /// opt-in, so a terminal launch and the default picture path stay as they were.
 extension AppDelegate: NSMenuItemValidation {
     func setUpCaptureTools() {
+        if let license {
+            playerOptions.proAccess = license.model.status.proAccess
+            license.model.onStatusChange = { [weak self] in self?.proAccessDidChange() }
+        }
         playerOptions.load { options in
             options.allowsRecording = settings.allowsRecording
             options.keepsReplay = settings.keepsReplay
@@ -88,7 +92,7 @@ extension AppDelegate: NSMenuItemValidation {
     func loadPictureOptions() {
         guard launchMode == .app else { return }
         loadPictureChoices()
-        windowController.setPicture(currentSetup)
+        windowController.setPicture(shownSetup)
     }
 
     private func loadPictureChoices() {
@@ -115,10 +119,12 @@ extension AppDelegate: NSMenuItemValidation {
             audioDelayMs: playerOptions.audioDelayMs)
     }
 
+    private var shownSetup: PictureSetup { currentSetup.allowed(by: playerOptions.proAccess) }
+
     /// Saves and applies every choice as soon as it changes.
     private func playerOptionsDidChange() {
         settings.setPictureSetup(currentSetup, forDevice: currentDeviceID)
-        windowController.setPicture(currentSetup)
+        windowController.setPicture(shownSetup)
         capture.setAudioDelay(ms: playerOptions.audioDelayMs)
         refreshProfiles()
 
@@ -142,9 +148,29 @@ extension AppDelegate: NSMenuItemValidation {
     /// A recording in progress is never cut short for it: the change waits until that ends.
     func applyCaptureTools() {
         guard launchMode == .app, case .playing(let video) = launcher.state, !isAttaching, controls.recordingStartedAt == nil,
-            (settings.allowsRecording ? settings.recordingQuality : nil) != attachedRecordingQuality || settings.keepsReplay != isReplayAttached
+            allowedRecordingQuality != attachedRecordingQuality || isReplayAllowed != isReplayAttached
         else { return }
         Task { await attach(video) }
+    }
+
+    // MARK: - Pro
+
+    /// The quality to record in, or `nil` when recording is off, or is Pro and this Mac has none.
+    var allowedRecordingQuality: RecordingQuality? {
+        settings.allowsRecording && playerOptions.proAccess.isAllowed ? settings.recordingQuality : nil
+    }
+
+    var isReplayAllowed: Bool { settings.keepsReplay && playerOptions.proAccess.isAllowed }
+
+    /// Turns the saved Pro choices on or off when the license changes; none of them is forgotten.
+    private func proAccessDidChange() {
+        guard let access = license?.model.status.proAccess, access != playerOptions.proAccess else { return }
+        playerOptions.proAccess = access
+        refreshProfiles()
+        // Before the first picture there is nothing to change, and the window must not be made early.
+        guard case .playing = launcher.state else { return }
+        windowController.setPicture(shownSetup)
+        applyCaptureTools()
     }
 
     /// Watches the playing card's signal, unless the user turned that off.
@@ -157,11 +183,15 @@ extension AppDelegate: NSMenuItemValidation {
 
     private func refreshProfiles() {
         controls.profiles = settings.profiles
-        controls.activeProfileID = controls.profiles.first { $0.setup == currentSetup }?.id
+        controls.activeProfileID = playerOptions.proAccess.isAllowed ? controls.profiles.first { $0.setup == currentSetup }?.id : nil
     }
 
     /// Gives the current card the profile's whole setup.
     private func applyProfile(_ profile: ConsoleProfile) {
+        guard playerOptions.proAccess.isAllowed else {
+            openSettings(pane: .pro)
+            return
+        }
         settings.setPictureSetup(profile.setup, forDevice: currentDeviceID)
         // Loads the setup back into Settings and the controls, and applies it.
         refreshModes()
@@ -171,6 +201,7 @@ extension AppDelegate: NSMenuItemValidation {
     }
 
     private func saveProfile(named name: String) {
+        guard playerOptions.proAccess.isAllowed else { return }
         settings.profiles = savingProfile(named: name, setup: currentSetup, in: settings.profiles)
         refreshProfiles()
     }
@@ -216,20 +247,26 @@ extension AppDelegate: NSMenuItemValidation {
     // MARK: - Menu
 
     @objc func toggleRecordingFromMenu(_ sender: Any?) {
-        if settings.allowsRecording { toggleRecording() } else { openSettings(pane: .recording) }
+        // A recording in progress can always be stopped.
+        if allowedRecordingQuality != nil || controls.recordingStartedAt != nil { toggleRecording() } else { openProFeature(.recording) }
     }
 
     @objc func showReplayFromMenu(_ sender: Any?) {
-        if settings.keepsReplay { showReplay() } else { openSettings(pane: .recording) }
+        if isReplayAllowed { showReplay() } else { openProFeature(.recording) }
+    }
+
+    /// The pane that turns a Pro feature on: its own, or Pro's while it is locked.
+    private func openProFeature(_ pane: SettingsPane) {
+        openSettings(pane: playerOptions.proAccess.isAllowed ? pane : .pro)
     }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(toggleRecordingFromMenu(_:)):
             menuItem.title = controls.recordingStartedAt == nil ? localized("Record") : localized("Stop recording")
-            return !settings.allowsRecording || controls.canRecord
+            return allowedRecordingQuality == nil || controls.canRecord
         case #selector(showReplayFromMenu(_:)):
-            return !settings.keepsReplay || controls.canReplay
+            return !isReplayAllowed || controls.canReplay
         default:
             return true
         }

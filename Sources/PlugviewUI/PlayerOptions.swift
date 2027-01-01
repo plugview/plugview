@@ -51,6 +51,8 @@ public final class PlayerOptions {
     /// Microphone access is off, so the card plays without sound.
     public var isSoundBlocked = false
     public var openSoundPrivacySettings: () -> Void = {}
+    /// Whether this copy may use the Pro features; changing it changes no saved choice.
+    public var proAccess = ProAccess.preview
     /// Called after each change to a saved choice.
     public var onChange: (() -> Void)?
 

@@ -127,6 +127,16 @@ import Testing
                 to: outputDirectory.appending(path: "13-settings-\(index)-\(pane).png"))
         }
 
+        // The same panes on a Mac without Pro, once it is on sale.
+        options.proAccess = .locked
+        for pane in [SettingsPane.picture, .recording, .profiles] {
+            options.pane = pane
+            try renderHosted(
+                SettingsWindowView(options: options, controls: controls, menuBar: menuBar, license: license) {}, size: NSSize(width: 780, height: 640),
+                to: outputDirectory.appending(path: "15-locked-\(pane).png"))
+        }
+        options.proAccess = .preview
+
         let notices: [(String, SignalNotice)] = [
             ("10-no-signal", .noSignal(deviceName: "UGREEN 25773", showsHelp: false)),
             ("10b-no-signal-help", .noSignal(deviceName: "UGREEN 25773", showsHelp: true)),

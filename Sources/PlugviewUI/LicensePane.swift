@@ -20,6 +20,7 @@
                     keyField
                 }
             }
+            if license.status == .none { benefits }
             Text(localized("One key works on 3 computers. plugview renews it by itself about once a month and keeps working offline for 14 days after that."))
                 .font(BrandFonts.sans(12)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
         }
@@ -27,7 +28,12 @@
         @ViewBuilder private var statusRow: some View {
             switch license.status {
             case .none:
-                SettingsRow(title: localized("Free"), detail: localized("Playing is free forever. Pro adds what you do with the picture.")) { progress }
+                SettingsRow(title: localized("Free"), detail: localized("Playing is free forever. Pro adds what you do with the picture.")) {
+                    HStack(spacing: 8) {
+                        progress
+                        Link(localized("Get Pro"), destination: Links.pro).buttonStyle(PanelButtonStyle(isPrimary: true))
+                    }
+                }
             case .active(let date):
                 SettingsRow(
                     title: localized("Pro is active"), detail: localized("Works offline until \(date.formatted(date: .long, time: .omitted)).")
@@ -47,6 +53,27 @@
                 }
             }
         }
+
+        private var benefits: some View {
+            SettingsSection(title: localized("WHAT PRO ADDS")) {
+                ForEach(Array(Self.benefits.enumerated()), id: \.offset) { index, benefit in
+                    if index > 0 { Divider().overlay(Palette.line) }
+                    HStack(spacing: 12) {
+                        Image(systemName: benefit.symbol).font(.system(size: 15)).frame(width: 22).foregroundStyle(Palette.signal).accessibilityHidden(true)
+                        Text(benefit.text).font(BrandFonts.sans(14)).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14).padding(.vertical, 11)
+                }
+            }
+        }
+
+        private static let benefits: [(symbol: String, text: String)] = [
+            ("gobackward", localized("Instant replay: watch or save the last seconds")),
+            ("record.circle", localized("Recording, with the console's sound")),
+            ("tv", localized("Retro looks: scanlines, picture tube, handheld")),
+            ("gamecontroller", localized("A profile for each console")),
+        ]
 
         private var deactivateButton: some View {
             Button(localized("Deactivate")) { isConfirmingDeactivation = true }
@@ -70,7 +97,9 @@
                     .padding(.horizontal, 10).frame(minHeight: 28)
                     .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 7))
                     .accessibilityLabel(localized("License key"))
-                Button(localized("Activate"), action: activate).buttonStyle(PanelButtonStyle(isPrimary: true)).disabled(trimmedKey.isEmpty || license.isWorking)
+                Button(localized("Activate"), action: activate).buttonStyle(PanelButtonStyle(isPrimary: !trimmedKey.isEmpty))
+                    .disabled(trimmedKey.isEmpty || license.isWorking)
+                Link(localized("Lost your key?"), destination: Links.findKey).buttonStyle(PanelButtonStyle(isPrimary: false))
             }
             .padding(14)
         }
