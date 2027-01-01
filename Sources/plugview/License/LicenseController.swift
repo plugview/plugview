@@ -1,0 +1,98 @@
+import Foundation
+import PlugviewCore
+import PlugviewUI
+
+/// Backs the Pro pane: activation, the silent monthly renewal, and what the saved entitlement says today.
+@MainActor
+final class LicenseController {
+    let model = LicenseModel()
+    private let configuration: LicenseConfiguration
+    private let client: LicenseClient
+
+    init(configuration: LicenseConfiguration) {
+        self.configuration = configuration
+        client = LicenseClient(server: configuration.server)
+        model.activate = { [weak self] key in self?.activate(key: key) }
+        model.refresh = { [weak self] in self?.refresh() }
+        model.deactivate = { [weak self] in self?.deactivate() }
+    }
+
+    /// Reads the saved entitlement (no network), and renews it when it is due.
+    func start() {
+        guard let entitlement = savedEntitlement() else { return }
+        model.status = Self.status(of: entitlement)
+        if entitlement.needsRefresh(at: .now) { refresh() }
+    }
+
+    private func savedEntitlement() -> Entitlement? {
+        guard let token = LicenseKeychain.entitlement, let deviceID = try? LicenseKeychain.deviceID() else { return nil }
+        return try? verifyEntitlement(token, publicKey: configuration.publicKey, deviceID: deviceID)
+    }
+
+    private static func status(of entitlement: Entitlement) -> LicenseStatus {
+        entitlement.isActive(at: .now) ? .active(refreshedUntil: entitlement.expiresAt) : .expired
+    }
+
+    private func activate(key: String) {
+        work { [client] deviceID in
+            try await client.activate(key: key, deviceID: deviceID, deviceName: Host.current().localizedName ?? "Mac")
+        }
+    }
+
+    private func refresh() {
+        guard let token = LicenseKeychain.entitlement else { return }
+        work { [client] deviceID in try await client.refresh(entitlement: token, deviceID: deviceID) }
+    }
+
+    private func deactivate() {
+        guard let token = LicenseKeychain.entitlement else { return }
+        work { [client] deviceID in
+            try await client.deactivate(entitlement: token, deviceID: deviceID)
+            return nil
+        }
+    }
+
+    /// Runs one request and keeps the entitlement it returns; `nil` means this Mac has none any more.
+    private func work(_ request: @escaping (UUID) async throws -> String?) {
+        guard !model.isWorking else { return }
+        model.isWorking = true
+        model.errorMessage = nil
+        Task {
+            defer { model.isWorking = false }
+            do {
+                let deviceID = try LicenseKeychain.deviceID()
+                guard let token = try await request(deviceID) else {
+                    forget()
+                    return
+                }
+                // Checked before it is kept: a token this app cannot verify would read as "no license" later.
+                let entitlement = try verifyEntitlement(token, publicKey: configuration.publicKey, deviceID: deviceID)
+                try LicenseKeychain.saveEntitlement(token)
+                model.status = Self.status(of: entitlement)
+            } catch let error as LicenseError {
+                // Only a clear "no" from the server ends a license; a bad connection never does.
+                if model.status != .none && (error == .revoked || error == .notActivated) { forget() }
+                model.errorMessage = Self.message(for: error)
+            } catch {
+                printError("license: \(error)")
+                model.errorMessage = localized("The license could not be saved or checked.")
+            }
+        }
+    }
+
+    private func forget() {
+        LicenseKeychain.deleteEntitlement()
+        model.status = .none
+    }
+
+    private static func message(for error: LicenseError) -> String {
+        switch error {
+        case .unknownKey: localized("That key is not valid. Check it against the email it came in.")
+        case .revoked: localized("This license was refunded or canceled.")
+        case .noSeatsLeft: localized("This key is already on 3 computers. Deactivate one of them first.")
+        case .tooManyAttempts: localized("Too many tries. Wait an hour and try again.")
+        case .notActivated: localized("This Mac is not activated any more. Enter your key again.")
+        case .unreachable: localized("The license server did not answer. Check your connection and try again.")
+        }
+    }
+}

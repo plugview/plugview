@@ -38,7 +38,7 @@ import Testing
         await #expect(throws: ReplayError.self) { try await ReplayBuffer().exportMovie(to: url) }
     }
 
-    private static func frame(at time: CMTime, brightness: UInt8) throws -> CMSampleBuffer {
+    static func frame(at time: CMTime, brightness: UInt8) throws -> CMSampleBuffer {
         var pixelBuffer: CVPixelBuffer?
         let attributes = [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary
         try #require(CVPixelBufferCreate(nil, 320, 240, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, attributes, &pixelBuffer) == kCVReturnSuccess)

@@ -26,6 +26,10 @@ extension AppDelegate: NSMenuItemValidation {
         playerOptions.openSoundPrivacySettings = {
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") { NSWorkspace.shared.open(url) }
         }
+        playerOptions.saveProfile = { [weak self] name in self?.saveProfile(named: name) }
+        playerOptions.deleteProfile = { [weak self] profile in self?.deleteProfile(profile) }
+        controls.applyProfile = { [weak self] profile in self?.applyProfile(profile) }
+        controls.toggleMiniPlayer = { [weak self] in self?.windowController.toggleMiniPlayer(nil) }
         controls.openSettings = { [weak self] in self?.openSettings() }
         controls.toggleRecording = { [weak self] in self?.toggleRecording() }
         controls.showReplay = { [weak self] in self?.showReplay() }
@@ -67,59 +71,56 @@ extension AppDelegate: NSMenuItemValidation {
             settingsWindow.makeKeyAndOrderFront(nil)
             return
         }
-        let size = NSSize(width: 780, height: 610)
-        let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered,
-            defer: false)
-        window.titlebarAppearsTransparent = true
-        window.appearance = NSAppearance(named: .darkAqua)
-        // Names the window for VoiceOver and the Window menu.
-        window.title = localized("Settings")
-        window.titleVisibility = .hidden
-        window.isReleasedWhenClosed = false
-        // Over a player that is kept on top or in full screen, too.
-        window.level = windowController.window?.level ?? .normal
-        window.collectionBehavior.insert(.fullScreenAuxiliary)
-        let controller = NSHostingController(
-            rootView: SettingsWindowView(options: playerOptions, controls: controls, menuBar: menuBar) { [weak window] in window?.close() })
-        // The scrolling content has almost no ideal height, so letting it size the window shrank it to a strip.
-        controller.sizingOptions = []
-        window.contentViewController = controller
-        window.setContentSize(size)
-        window.contentMinSize = NSSize(width: 700, height: 400)
-        window.center()
-        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.settingsWindow = nil }
-        }
+        let size = NSSize(width: 780, height: 640)
+        let window = makeToolWindow(
+            title: localized("Settings"), size: size, minSize: NSSize(width: 700, height: 400), level: windowController.window?.level ?? .normal)
+        window.setContent(
+            SettingsWindowView(options: playerOptions, controls: controls, menuBar: menuBar, license: license?.model) { [weak window] in
+                window?.close()
+            }, size: size)
+        window.onClose = { [weak self] in self?.settingsWindow = nil }
         settingsWindow = window
+        window.center()
         window.makeKeyAndOrderFront(nil)
     }
 
-    /// Shows the current card's saved shape, in the window and in Settings; called whenever the current card changes.
+    /// Shows the current card's saved setup, in the window and in Settings; called whenever the current card changes.
     func loadPictureOptions() {
         guard launchMode == .app else { return }
         loadPictureChoices()
-        windowController.setAspectRatio(playerOptions.aspect.ratio, isCropping: playerOptions.cropsToShape)
+        windowController.setPicture(currentSetup)
     }
 
     private func loadPictureChoices() {
         let deviceID = currentDeviceID
+        let setup = settings.pictureSetup(forDevice: deviceID)
+        controls.expandsLimitedRange = setup.expandsLimitedRange
         playerOptions.load { options in
-            options.aspect = settings.aspect(forDevice: deviceID)
-            options.cropsToShape = settings.cropsToShape(forDevice: deviceID)
+            options.aspect = setup.aspect
+            options.cropsToShape = setup.cropsToShape
+            options.usesWholePixels = setup.usesWholePixels
+            options.look = setup.look
+            options.lookStrength = setup.lookStrength
+            options.audioDelayMs = setup.audioDelayMs
             options.pictureCardName = controls.devices.first { $0.uniqueID == deviceID }?.name
         }
+        refreshProfiles()
+    }
+
+    /// What Settings and the controls show for the current card.
+    private var currentSetup: PictureSetup {
+        PictureSetup(
+            aspect: playerOptions.aspect, cropsToShape: playerOptions.cropsToShape, usesWholePixels: playerOptions.usesWholePixels,
+            look: playerOptions.look, lookStrength: playerOptions.lookStrength, expandsLimitedRange: controls.expandsLimitedRange,
+            audioDelayMs: playerOptions.audioDelayMs)
     }
 
     /// Saves and applies every choice as soon as it changes.
     private func playerOptionsDidChange() {
-        let deviceID = currentDeviceID
-        // Only a real change is stored for the card, so an untouched one keeps following the shape for every card.
-        if playerOptions.aspect != settings.aspect(forDevice: deviceID) { settings.setAspect(playerOptions.aspect, forDevice: deviceID) }
-        if playerOptions.cropsToShape != settings.cropsToShape(forDevice: deviceID) {
-            settings.setCropsToShape(playerOptions.cropsToShape, forDevice: deviceID)
-        }
-        windowController.setAspectRatio(playerOptions.aspect.ratio, isCropping: playerOptions.cropsToShape)
+        settings.setPictureSetup(currentSetup, forDevice: currentDeviceID)
+        windowController.setPicture(currentSetup)
+        capture.setAudioDelay(ms: playerOptions.audioDelayMs)
+        refreshProfiles()
 
         settings.recordingQuality = playerOptions.recordingQuality
         settings.replayLength = playerOptions.replayLength
@@ -135,12 +136,14 @@ extension AppDelegate: NSMenuItemValidation {
         applyCaptureTools()
     }
 
-    /// Restarts a playing card once when recording or replay was turned on or off, as both are set up at start.
+    /// Restarts a playing card once when recording, replay or the sound delay was turned on or off, as they are set up at
+    /// start.
     ///
     /// A recording in progress is never cut short for it: the change waits until that ends.
     func applyCaptureTools() {
         guard launchMode == .app, case .playing(let video) = launcher.state, !isAttaching, controls.recordingStartedAt == nil,
             settings.allowsRecording != isRecorderAttached || settings.keepsReplay != isReplayAttached
+                || (settings.pictureSetup(forDevice: video.uniqueID).audioDelayMs > 0) != isAudioDelayAttached
         else { return }
         Task { await attach(video) }
     }
@@ -151,6 +154,33 @@ extension AppDelegate: NSMenuItemValidation {
         signalMonitor.didStart(deviceName: activeCapture.videoName, hasAudio: activeCapture.audioName != nil)
     }
 
+    // MARK: - Console profiles
+
+    private func refreshProfiles() {
+        controls.profiles = settings.profiles
+        controls.activeProfileID = controls.profiles.first { $0.setup == currentSetup }?.id
+    }
+
+    /// Gives the current card the profile's whole setup.
+    private func applyProfile(_ profile: ConsoleProfile) {
+        settings.setPictureSetup(profile.setup, forDevice: currentDeviceID)
+        // Loads the setup back into Settings and the controls, and applies it.
+        refreshModes()
+        capture.setAudioDelay(ms: profile.setup.audioDelayMs)
+        applyCaptureTools()
+        if case .playing = launcher.state { controls.toast = Toast(symbol: "gamecontroller", message: profile.name) }
+    }
+
+    private func saveProfile(named name: String) {
+        settings.profiles = savingProfile(named: name, setup: currentSetup, in: settings.profiles)
+        refreshProfiles()
+    }
+
+    private func deleteProfile(_ profile: ConsoleProfile) {
+        settings.profiles = settings.profiles.filter { $0.id != profile.id }
+        refreshProfiles()
+    }
+
     // MARK: - Recordings folder
 
     private func useRecordingDirectory(_ chosen: URL?) {
@@ -158,6 +188,7 @@ extension AppDelegate: NSMenuItemValidation {
         capture.setRecordingDirectory(directory)
         playerOptions.recordingFolder = (directory.path as NSString).abbreviatingWithTildeInPath
         playerOptions.saveDestination = chosen?.lastPathComponent ?? localized("Movies")
+        reloadClips()
     }
 
     private func chooseRecordingFolder() {
@@ -240,9 +271,10 @@ extension AppDelegate: NSMenuItemValidation {
             print("Saved \(url.path)")
             let message =
                 stoppedForStorage ? localized("Disk almost full: recording saved") : (isReplay ? localized("Replay saved") : localized("Recording saved"))
-            controls.toast = Toast(symbol: "checkmark.circle", message: message, actionTitle: localized("Show")) {
-                NSWorkspace.shared.activateFileViewerSelecting([url])
+            controls.toast = Toast(symbol: "checkmark.circle", message: message, actionTitle: localized("Show")) { [weak self] in
+                self?.openClips(showing: url)
             }
+            reloadClips()
         case .savedToPhotos, .savedToFiles:
             // The iPad's destinations; the Mac never gets them.
             controls.toast = Toast(symbol: "checkmark.circle", message: localized("Saved"))

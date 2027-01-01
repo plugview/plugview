@@ -2,7 +2,7 @@
 /// 16:9 signal, such as a 4:3 retro console or the Steam Deck's 16:10.
 ///
 /// Applied by sizing the zero-copy preview layer, so no frame is touched.
-public enum AspectPreset: String, CaseIterable, Sendable {
+public enum AspectPreset: String, CaseIterable, Codable, Sendable {
     /// The card's width and height as sent.
     case automatic
     case wide16x9

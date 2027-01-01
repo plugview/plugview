@@ -110,6 +110,8 @@ The brand's colors, mark geometry and animation keyframes are in `brand.json`, t
 | Volume ±10 % | `↑` `↓` | `↑` `↓` | `↑` `↓` |
 | Record / stop | `⌘R` | — | — |
 | Instant replay | `⌘B` | — | — |
+| Clips | `⌘L` | — | — |
+| Mini player | `⇧⌘M` | — | — |
 | Actual size / bigger / smaller | `⌘0` `⌘+` `⌘-` | `Ctrl+0` `Ctrl+=` `Ctrl+-` | `Ctrl+0` `Ctrl+=` `Ctrl+-` |
 | Keep on top | `⌥⌘T` | `Ctrl+Shift+T` | `Ctrl+Shift+T` |
 | Settings | `⌘,` | `Ctrl+,` | `Ctrl+,` |

@@ -8,6 +8,22 @@ All notable changes to plugview are listed here. The format follows
 
 ### Added
 
+- **Clips** in the Mac app (⌘L): every screenshot, recording and replay in one window, to watch, trim, share, drag out or
+  move to the Trash. Trimming saves a new clip without encoding again and keeps the original.
+- **Mini player** (⇧⌘M): a small window over every app and space, which remembers its place.
+- **Looks** in Settings › Picture: scanlines, picture tube and handheld, in three strengths. They are drawn over the
+  picture, never into it, so screenshots and recordings stay clean.
+- **Sharp pixels**: enlarges the picture only by whole numbers, for pixel art.
+- **Console profiles**: save the shape, look, colors and sound delay under a console's name, and switch from the controls
+  or the menu bar.
+- **Sound delay** up to 300 ms, for a TV or projector that shows the picture late. Off by default; while it is off the
+  sound takes the same path as before.
+- Looks and profiles are a preview of plugview Pro, free for now, like recording and replay.
+
+## [0.5.0] - not released yet
+
+### Added
+
 - **Linux update checks:** direct downloads check for a newer release in the background, with a setting to turn
   checks off and download links in the tray and window; the command never checks.
 - **plugview for iPad** (not released yet; build it with Xcode, see `ios/README.md`): USB-C iPads with iPadOS 17 or

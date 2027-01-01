@@ -17,7 +17,7 @@ public struct MenuBarView: View {
         VStack(alignment: .leading, spacing: 14) {
             header
             StatusCard(launcher: launcher, menuBar: menuBar)
-            if !controls.modes.isEmpty || controls.devices.count > 1 { videoSection }
+            if !controls.modes.isEmpty || controls.devices.count > 1 || !controls.profiles.isEmpty { videoSection }
             if hasUpdateNews { Section(title: localized("UPDATES")) { UpdateRow(menuBar: menuBar) } }
             footer
         }
@@ -50,6 +50,11 @@ public struct MenuBarView: View {
                     ModePickerButton(controls: controls)
                 }
             }
+            if !controls.profiles.isEmpty {
+                Row(title: localized("Profile")) {
+                    PanelMenu(title: controls.activeProfile?.name ?? localized("None")) { ProfileMenuItems(model: controls) }
+                }
+            }
         }
     }
 
@@ -68,6 +73,7 @@ public struct MenuBarView: View {
     private var footer: some View {
         HStack(spacing: 6) {
             Button(localized("Settings…"), action: menuBar.openSettings).keyboardShortcut(",")
+            Button(localized("Clips"), action: menuBar.openClips)
             Link(destination: Links.guide) { Text(localized("Guide")) }
             Spacer()
             Button(localized("Quit"), action: menuBar.quit).keyboardShortcut("q")

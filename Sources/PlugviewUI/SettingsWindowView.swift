@@ -7,12 +7,15 @@
         @Bindable private var options: PlayerOptions
         private let controls: ControlsModel
         private let menuBar: MenuBarModel
+        private let license: LicenseModel?
         private let onClose: () -> Void
 
-        public init(options: PlayerOptions, controls: ControlsModel, menuBar: MenuBarModel, onClose: @escaping () -> Void) {
+        /// `license` is `nil` until plugview Pro is on sale, which hides its pane.
+        public init(options: PlayerOptions, controls: ControlsModel, menuBar: MenuBarModel, license: LicenseModel? = nil, onClose: @escaping () -> Void) {
             self.options = options
             self.controls = controls
             self.menuBar = menuBar
+            self.license = license
             self.onClose = onClose
         }
 
@@ -42,7 +45,7 @@
 
         private var sidebar: some View {
             VStack(alignment: .leading, spacing: 2) {
-                ForEach(SettingsPane.allCases, id: \.self) { pane in
+                ForEach(SettingsPane.allCases.filter { $0 != .pro || license != nil }, id: \.self) { pane in
                     SidebarButton(pane: pane, isSelected: options.pane == pane) { options.pane = pane }
                 }
                 Spacer()
@@ -60,8 +63,10 @@
             case .picture: picturePane
             case .sound: soundPane
             case .recording: recordingPane
+            case .profiles: ProfilesPane(options: options, controls: controls)
             case .shortcuts: shortcutsPane
             case .card: cardPane
+            case .pro: if let license { LicensePane(license: license) }
             case .about: SettingsSection(title: localized("ABOUT")) { AboutRows() }
             }
         }
@@ -96,6 +101,29 @@
         @ViewBuilder private var picturePane: some View {
             SettingsSection(title: localized("PICTURE")) {
                 ShapeSettings(options: options)
+                line
+                SettingsToggle(
+                    title: localized("Sharp pixels"),
+                    detail: localized("Enlarges the picture only by whole numbers (2×, 3×…), so pixel art stays even. Black space fills the rest."),
+                    isOn: $options.usesWholePixels)
+            }
+            SettingsSection(title: localized("LOOK")) {
+                ProPreviewLabel()
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        ForEach(PictureLook.allCases, id: \.self) { look in
+                            LookChip(look: look, isSelected: options.look == look) { options.look = look }
+                        }
+                    }
+                    Text(options.look.detail).font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
+                }
+                .padding(14)
+                if options.look != .none {
+                    line
+                    SettingsRow(title: localized("Strength")) {
+                        ChoiceChips(choices: LookStrength.allCases, selection: $options.lookStrength) { $0.title }
+                    }
+                }
             }
             if !controls.modes.isEmpty {
                 SettingsSection(title: localized("CARD")) {
@@ -123,6 +151,18 @@
                 SettingsToggle(
                     title: localized("Mute"), detail: localized("Until you turn it off or quit."),
                     isOn: Binding(get: { controls.isMuted }, set: { if $0 != controls.isMuted { controls.toggleMute() } }))
+                line
+                SettingsRow(
+                    title: localized("Delay"),
+                    detail: localized("Plays the sound later, for a TV or projector that shows the picture late. Off is the fastest.")
+                ) {
+                    HStack(spacing: 8) {
+                        Text(options.audioDelayMs == 0 ? localized("Off") : localized("\(options.audioDelayMs) ms")).font(BrandFonts.mono(12))
+                            .monospacedDigit().accessibilityHidden(true)
+                        Stepper(localized("Delay"), value: $options.audioDelayMs, in: 0...AudioDelay.maxMs, step: AudioDelay.stepMs).labelsHidden()
+                            .accessibilityValue(localized("\(options.audioDelayMs) ms"))
+                    }
+                }
                 if options.isSoundBlocked {
                     line
                     SettingsRow(title: localized("No sound: microphone access is off"), detail: localized("macOS treats the card's sound as a microphone.")) {
@@ -174,7 +214,8 @@
         private static let shortcuts: [(title: String, keys: String)] = [
             (localized("Full Screen"), "F"), (localized("Mute"), "M"), (localized("Volume"), "↑ ↓"), (localized("Screenshot"), "S"),
             (localized("Record"), "⌘R"), (localized("Instant replay"), "⌘B"), (localized("Resolution"), "R"), (localized("Actual Size"), "⌘0"),
-            (localized("Zoom In"), "⌘+"), (localized("Zoom Out"), "⌘-"), (localized("Keep on Top"), "⌥⌘T"), (localized("Settings"), "⌘,"),
+            (localized("Zoom In"), "⌘+"), (localized("Zoom Out"), "⌘-"), (localized("Mini player"), "⇧⌘M"), (localized("Keep on Top"), "⌥⌘T"),
+            (localized("Clips"), "⌘L"), (localized("Settings"), "⌘,"),
         ]
 
         @ViewBuilder private var cardPane: some View {
@@ -204,6 +245,89 @@
         }
     }
 
+    /// Saved console setups: use one, save the current one, delete.
+    private struct ProfilesPane: View {
+        let options: PlayerOptions
+        let controls: ControlsModel
+        @State private var name = ""
+
+        var body: some View {
+            SettingsSection(title: localized("PROFILES")) {
+                ProPreviewLabel()
+                if controls.profiles.isEmpty {
+                    Text(localized("A profile keeps the shape, look, colors and sound delay for one console. Set them up, then save them here."))
+                        .font(BrandFonts.sans(13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(14)
+                }
+                ForEach(controls.profiles) { profile in
+                    row(profile)
+                    Divider().overlay(Palette.line)
+                }
+                HStack(spacing: 8) {
+                    TextField(localized("Console name"), text: $name).textFieldStyle(.plain).font(BrandFonts.sans(14)).onSubmit(save)
+                        .padding(.horizontal, 10).frame(minHeight: 28)
+                        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 7))
+                    Button(localized("Save current setup"), action: save).buttonStyle(PanelButtonStyle(isPrimary: true))
+                        .disabled(ConsoleProfile.normalizedName(name) == nil)
+                }
+                .padding(14)
+            }
+            Text(localized("Saving under a name you already have replaces it. Switch profiles from the controls or the menu bar."))
+                .font(BrandFonts.sans(12)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+        }
+
+        private func row(_ profile: ConsoleProfile) -> some View {
+            SettingsRow(title: profile.name, detail: profile.setup.summary) {
+                HStack(spacing: 6) {
+                    if profile.id == controls.activeProfileID {
+                        Label(localized("In use"), systemImage: "checkmark").font(BrandFonts.mono(12)).foregroundStyle(Palette.signal)
+                    } else {
+                        Button(localized("Use")) { controls.applyProfile(profile) }.accessibilityLabel(localized("Use \(profile.name)"))
+                    }
+                    Button {
+                        options.deleteProfile(profile)
+                    } label: {
+                        Image(systemName: "trash")
+                    }
+                    .help(localized("Delete"))
+                    .accessibilityLabel(localized("Delete \(profile.name)"))
+                }
+                .buttonStyle(PanelButtonStyle(isPrimary: false))
+            }
+        }
+
+        private func save() {
+            guard let name = ConsoleProfile.normalizedName(name) else { return }
+            options.saveProfile(name)
+            self.name = ""
+        }
+    }
+
+    /// One look, previewed on a small test picture with the real overlay.
+    private struct LookChip: View {
+        let look: PictureLook
+        let isSelected: Bool
+        let action: () -> Void
+
+        var body: some View {
+            Button(action: action) {
+                VStack(spacing: 8) {
+                    LookPreview(look: look).frame(height: 44).clipShape(RoundedRectangle(cornerRadius: 4)).accessibilityHidden(true)
+                    Text(look.title).font(BrandFonts.mono(11, .medium)).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity)
+                .foregroundStyle(isSelected ? Palette.signal : Palette.bone)
+                .background(isSelected ? Palette.signal.opacity(0.1) : .white.opacity(0.03), in: RoundedRectangle(cornerRadius: 9))
+                .overlay(RoundedRectangle(cornerRadius: 9).stroke(isSelected ? Palette.signal.opacity(0.5) : Palette.line))
+                .contentShape(RoundedRectangle(cornerRadius: 9))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(look.title)
+            .accessibilityHint(look.detail)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+        }
+    }
+
     private struct SidebarButton: View {
         let pane: SettingsPane
         let isSelected: Bool
@@ -230,7 +354,7 @@
     }
 
     /// A few short choices side by side, the picked one in amber.
-    private struct ChoiceChips<Choice: Hashable>: View {
+    struct ChoiceChips<Choice: Hashable>: View {
         let choices: [Choice]
         @Binding var selection: Choice
         let title: (Choice) -> String
@@ -264,8 +388,10 @@
             case .picture: localized("Picture")
             case .sound: localized("Sound")
             case .recording: localized("Recording")
+            case .profiles: localized("Profiles")
             case .shortcuts: localized("Shortcuts")
             case .card: localized("Card")
+            case .pro: "Pro"
             case .about: localized("About")
             }
         }
@@ -276,10 +402,54 @@
             case .picture: "aspectratio"
             case .sound: "speaker.wave.2"
             case .recording: "record.circle"
+            case .profiles: "gamecontroller"
             case .shortcuts: "keyboard"
             case .card: "cable.connector.horizontal"
+            case .pro: "key"
             case .about: "info.circle"
             }
+        }
+    }
+
+    extension PictureLook {
+        var title: String {
+            switch self {
+            case .none: localized("None")
+            case .scanlines: localized("Scanlines")
+            case .crt: localized("Picture tube")
+            case .handheld: localized("Handheld")
+            }
+        }
+
+        var detail: String {
+            switch self {
+            case .none: localized("The picture exactly as the card sends it")
+            case .scanlines: localized("Dark lines between the rows, like an old TV")
+            case .crt: localized("Scanlines, fine stripes and darker corners")
+            case .handheld: localized("The pixel grid of a handheld screen")
+            }
+        }
+    }
+
+    extension LookStrength {
+        var title: String {
+            switch self {
+            case .light: localized("Light")
+            case .medium: localized("Medium")
+            case .strong: localized("Strong")
+            }
+        }
+    }
+
+    extension PictureSetup {
+        /// What differs from a plain picture, e.g. "4:3 · Scanlines · 120 ms".
+        var summary: String {
+            var parts = [aspect == .automatic ? localized("Automatic") : aspect.title]
+            if usesWholePixels { parts.append(localized("Sharp pixels")) }
+            if look != .none { parts.append(look.title) }
+            if expandsLimitedRange { parts.append(localized("Full-range colors")) }
+            if audioDelayMs > 0 { parts.append(localized("\(audioDelayMs) ms")) }
+            return parts.joined(separator: " · ")
         }
     }
 

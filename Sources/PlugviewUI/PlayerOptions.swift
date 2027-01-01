@@ -12,6 +12,11 @@ public final class PlayerOptions {
     public var aspect: AspectPreset = .automatic { didSet { onChange?() } }
     /// A chosen shape cuts off what is outside it (the black bars a console adds) instead of squeezing the picture.
     public var cropsToShape = false { didSet { onChange?() } }
+    // The rest of the picture and sound setup is Mac only for now, and kept per card like the shape.
+    public var usesWholePixels = false { didSet { onChange?() } }
+    public var look = PictureLook.none { didSet { onChange?() } }
+    public var lookStrength = LookStrength.medium { didSet { onChange?() } }
+    public var audioDelayMs = 0 { didSet { onChange?() } }
     /// The picture fills the screen (cropping the edges) instead of fitting inside it.
     public var isFilling = false
     /// A card plays as soon as it is connected (the one picked last, or the only one).
@@ -36,6 +41,9 @@ public final class PlayerOptions {
 
     // The Mac's settings window.
     public var pane = SettingsPane.general
+    /// Saves the current setup under a name; the name was checked with `ConsoleProfile.normalizedName`.
+    public var saveProfile: (String) -> Void = { _ in }
+    public var deleteProfile: (ConsoleProfile) -> Void = { _ in }
     /// The recordings folder, shortened for display, e.g. "~/Movies/plugview".
     public var recordingFolder = ""
     public var chooseRecordingFolder: () -> Void = {}
@@ -59,7 +67,7 @@ public final class PlayerOptions {
 
 /// The panes of the Mac's settings window.
 public enum SettingsPane: CaseIterable, Sendable {
-    case general, picture, sound, recording, shortcuts, card, about
+    case general, picture, sound, recording, profiles, shortcuts, card, pro, about
 }
 
 /// One fact about the playing card, e.g. "Mode" and "1920×1080 @ 60 fps".

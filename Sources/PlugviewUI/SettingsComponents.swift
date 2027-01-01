@@ -125,13 +125,20 @@ struct ShapeSettings: View {
     }
 }
 
+/// Marks a card of features that will belong to plugview Pro.
+struct ProPreviewLabel: View {
+    var body: some View {
+        Text(localized("Pro preview: free for now")).font(BrandFonts.mono(11, .medium, relativeTo: .caption)).foregroundStyle(Palette.signal)
+            .padding(.horizontal, 14).padding(.top, 14)
+    }
+}
+
 /// Recording and instant replay on or off, labelled as the Pro features they will become.
 struct CaptureToggles: View {
     @Bindable var options: PlayerOptions
 
     var body: some View {
-        Text(localized("Pro preview: free for now")).font(BrandFonts.mono(11, .medium, relativeTo: .caption)).foregroundStyle(Palette.signal)
-            .padding(.horizontal, 14).padding(.top, 14)
+        ProPreviewLabel()
         SettingsToggle(
             title: localized("Record button"),
             detail: localized(

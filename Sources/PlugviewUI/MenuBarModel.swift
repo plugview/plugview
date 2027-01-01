@@ -38,6 +38,7 @@ public final class MenuBarModel {
 
     public var openWindow: () -> Void = {}
     public var openSettings: () -> Void = {}
+    public var openClips: () -> Void = {}
     public var setOpensOnPlugIn: (Bool) -> Void = { _ in }
     public var setKeepsRunningInMenuBar: (Bool) -> Void = { _ in }
     public var setLaunchesAtLogin: (Bool) -> Void = { _ in }

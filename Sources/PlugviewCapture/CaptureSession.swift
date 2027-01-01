@@ -18,18 +18,21 @@
         private let grabber = FrameGrabber()
         private let recorder = MovieRecorder()
         private let replay = ReplayBuffer()
-        private let replayAudio = ReplayAudioTap()
+        private let audioTap = CardAudioTap()
+        private var volume: Float = 0
+        private var audioDelayMs = 0
         private var runningMode: VideoMode?
 
         public init() {}
 
         /// Starts the video device in `mode` (the best mode when `nil` or no longer offered) with its audio input.
         ///
-        /// App launches only, both opt-in: `allowsRecording` attaches the movie output for the whole session, and
-        /// `keepsReplay` encodes every frame (and taps the audio) into the instant replay. A terminal launch passes
-        /// neither, so the command's session is exactly as before.
+        /// App launches only, all opt-in: `allowsRecording` attaches the movie output for the whole session,
+        /// `keepsReplay` encodes every frame (and taps the audio) into the instant replay, and `audioDelayMs` plays the
+        /// sound through plugview instead of the session, that much later. A terminal launch passes none of them, so the command's session is exactly as before.
         public func start(
-            videoID: String, mode: ModeChoice? = nil, audioID: String?, volume: Float, allowsRecording: Bool = false, keepsReplay: Bool = false
+            videoID: String, mode: ModeChoice? = nil, audioID: String?, volume: Float, allowsRecording: Bool = false, keepsReplay: Bool = false,
+            audioDelayMs: Int = 0
         ) async throws -> ActiveCapture {
             try await withCheckedThrowingContinuation { continuation in
                 queue.async {
@@ -37,7 +40,7 @@
                         with: Result {
                             try self.startOnQueue(
                                 videoID: videoID, mode: mode, audioID: audioID, volume: volume, allowsRecording: allowsRecording,
-                                keepsReplay: keepsReplay)
+                                keepsReplay: keepsReplay, audioDelayMs: audioDelayMs)
                         })
                 }
             }
@@ -90,6 +93,7 @@
             queue.async {
                 self.recorder.output.stopRecording()
                 self.setReplayTaps(isOn: false)
+                self.setDelay(ms: 0)
                 self.session.stopRunning()
                 self.removeInputsAndOutputs()
             }
@@ -125,18 +129,46 @@
         public static var screenshotDirectory: URL { Screenshot.directory }
 
         public func setVolume(_ volume: Float) {
-            queue.async { self.audioOutput.volume = volume }
+            queue.async {
+                self.volume = volume
+                self.applyVolume()
+            }
+        }
+
+        /// Changes how late the sound plays.
+        ///
+        /// Only between delays: going from or to none needs a new start, which adds or
+        /// removes the audio tap.
+        public func setAudioDelay(ms: Int) {
+            queue.async { if self.audioDelayMs > 0 && ms > 0 { self.setDelay(ms: ms) } }
+        }
+
+        /// The recording being written, which the clips library leaves out until it is finished.
+        public var openRecording: URL? { recorder.openFileURL }
+
+        private func setDelay(ms: Int) {
+            audioDelayMs = ms
+            audioTap.setDelay(ms: ms)
+            applyVolume()
+        }
+
+        /// Only one of the two paths is heard: the session's own, or the delayed one.
+        private func applyVolume() {
+            audioOutput.volume = audioDelayMs > 0 ? 0 : volume
+            audioTap.setVolume(volume)
         }
 
         private func startOnQueue(
-            videoID: String, mode: ModeChoice?, audioID: String?, volume: Float, allowsRecording: Bool, keepsReplay: Bool
+            videoID: String, mode: ModeChoice?, audioID: String?, volume: Float, allowsRecording: Bool, keepsReplay: Bool,
+            audioDelayMs: Int
         ) throws -> ActiveCapture {
             // A device object can outlive its unplug; configuring one that is gone raises Objective-C exceptions.
             guard let videoDevice = AVCaptureDevice(uniqueID: videoID), videoDevice.isConnected else {
                 throw CaptureError.deviceUnavailable(id: videoID)
             }
             let (requested, audioName) = try configure(
-                video: videoDevice, mode: mode, audioID: audioID, volume: volume, allowsRecording: allowsRecording, keepsReplay: keepsReplay)
+                video: videoDevice, mode: mode, audioID: audioID, volume: volume, allowsRecording: allowsRecording, keepsReplay: keepsReplay,
+                audioDelayMs: audioDelayMs)
             // The device is still locked from lockFormat(), which keeps the chosen frame rate through startRunning().
             session.startRunning()
             defer { videoDevice.unlockForConfiguration() }
@@ -149,7 +181,8 @@
 
         /// Adds the inputs and outputs; on success the video device is left locked (see `lockFormat`).
         private func configure(
-            video videoDevice: AVCaptureDevice, mode choice: ModeChoice?, audioID: String?, volume: Float, allowsRecording: Bool, keepsReplay: Bool
+            video videoDevice: AVCaptureDevice, mode choice: ModeChoice?, audioID: String?, volume: Float, allowsRecording: Bool, keepsReplay: Bool,
+            audioDelayMs: Int
         ) throws -> (VideoMode, audioName: String?) {
             session.beginConfiguration()
             defer { session.commitConfiguration() }
@@ -165,7 +198,8 @@
             do {
                 let audioName = try audioID.map { id in try attachAudio(deviceID: id, volume: volume) }
                 if allowsRecording { attachRecorder() }
-                if keepsReplay, audioName != nil, session.canAddOutput(replayAudio.output) { session.addOutput(replayAudio.output) }
+                if keepsReplay || audioDelayMs > 0, audioName != nil, session.canAddOutput(audioTap.output) { session.addOutput(audioTap.output) }
+                setDelay(ms: session.outputs.contains(audioTap.output) ? audioDelayMs : 0)
                 setReplayTaps(isOn: keepsReplay)
                 return (mode, audioName)
             } catch {
@@ -182,7 +216,7 @@
 
             guard session.canAddOutput(audioOutput) else { throw CaptureError.cannotAdd(name: "audio output") }
             session.addOutput(audioOutput)
-            audioOutput.volume = volume
+            self.volume = volume
             requestLowLatencyAudioBuffers()
             return audioDevice.localizedName
         }
@@ -198,10 +232,10 @@
             let replay = replay
             if isOn {
                 grabber.setFrameTap { replay.appendVideo($0) }
-                replayAudio.setReplay(replay)
+                audioTap.setReplay(replay)
             } else {
                 grabber.setFrameTap(nil)
-                replayAudio.setReplay(nil)
+                audioTap.setReplay(nil)
             }
         }
 

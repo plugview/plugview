@@ -47,7 +47,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The playing card was started with the movie output, or with instant replay (see `CaptureSession.start`).
     var isRecorderAttached = false
     var isReplayAttached = false
-    var settingsWindow: NSWindow?
+    var isAudioDelayAttached = false
+    var settingsWindow: ToolWindow?
+    var clipsWindow: ToolWindow?
+    let clips = ClipsModel()
+    /// plugview Pro; `nil` until it is on sale (`LicenseConfiguration`).
+    let license = LicenseConfiguration.current.map { LicenseController(configuration: $0) }
     /// The running capture, to turn the signal watch on while it plays.
     var activeCapture: ActiveCapture?
     /// A recording's file is still being written, which outlasts its badge when the card or the window goes away.
@@ -67,7 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controls.volumePercent = volumePercent
         controls.setVolume = { [weak self] percent in self?.perform(.setVolume(percent: percent)) }
         controls.toggleMute = { [weak self] in self?.perform(.toggleMute) }
-        controls.toggleFullScreen = { [weak self] in self?.windowController.window?.toggleFullScreen(nil) }
+        controls.toggleFullScreen = { [weak self] in self?.windowController.toggleFullScreen() }
         controls.selectDevice = { [weak self] device in self?.switchPlayback(to: device) }
         controls.selectMode = { [weak self] choice in self?.selectMode(choice) }
         controls.setExpandsLimitedRange = { [weak self] isOn in self?.setExpandsLimitedRange(isOn) }
@@ -76,7 +81,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         signalMonitor.reopen = { [weak self] attempt in await self?.reopenPlayingCard(attempt: attempt) }
         signalMonitor.isStarting = { [weak self] in self?.isAttaching ?? false }
         menuBar.quit = { NSApp.terminate(nil) }
-        if launchMode == .app { setUpCaptureTools() }
+        if launchMode == .app {
+            setUpCaptureTools()
+            setUpClips()
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -86,7 +94,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         LegacyDefaults.migrate(from: defaults.persistentDomain(forName: LegacyDefaults.domainName), into: defaults)
         NSApp.mainMenu = makeMainMenu(hasMenuBarItem: launchMode == .app)
         BrandFonts.register()
-        if launchMode == .app { setUpMenuBar() }
+        if launchMode == .app {
+            setUpMenuBar()
+            license?.start()
+        }
 
         // Started at login, plugview waits in the menu bar; it still needs the window to ask for permissions.
         if launchMode == .app && Self.isLaunchedAsLoginItem && !Permissions.isUndetermined(for: .video) {
@@ -278,12 +289,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // A terminal launch never records or keeps a replay, so its session is exactly as in v0.1.
             let allowsRecording = launchMode == .app && settings.allowsRecording
             let keepsReplay = launchMode == .app && settings.keepsReplay
+            let audioDelayMs = launchMode == .app ? settings.pictureSetup(forDevice: video.uniqueID).audioDelayMs : 0
             if controls.recordingStartedAt != nil { capture.stopRecording() }
             let activeCapture = try await capture.start(
                 videoID: video.uniqueID, mode: modeChoice(for: video), audioID: audio?.uniqueID, volume: effectiveVolume,
-                allowsRecording: allowsRecording, keepsReplay: keepsReplay)
+                allowsRecording: allowsRecording, keepsReplay: keepsReplay, audioDelayMs: audioDelayMs)
             isRecorderAttached = allowsRecording
             isReplayAttached = keepsReplay
+            isAudioDelayAttached = audioDelayMs > 0
             attachedDeviceIDs = Set([video.uniqueID, audio?.uniqueID].compactMap { $0 })
             hasReportedWaiting = false
             diagnostics.record("started \(activeCapture.videoName) · \(activeCapture.mode.summary), audio \(activeCapture.audioName ?? "none")")

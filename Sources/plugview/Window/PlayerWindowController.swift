@@ -23,6 +23,7 @@ enum PlayerCommand {
 final class PlayerWindowController: NSWindowController, NSWindowDelegate {
     private let playerView: PlayerView
     private var isPlaying = false
+    private var entersMiniPlayerAfterFullScreen = false
     private var hideChromeTask: Task<Void, Never>?
     private let onClose: () -> Void
     private let controls: ControlsModel
@@ -56,11 +57,12 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.collectionBehavior.insert(.fullScreenPrimary)
         window.center()
-        window.setFrameAutosaveName("PlayerWindow")
+        window.setFrameAutosaveName(Self.frameName)
         super.init(window: window)
         window.delegate = self
         playerView.onMouseActivity = { [weak self] in self?.revealChrome() }
         playerView.onMouseExit = { [weak self] in self?.hideChrome() }
+        playerView.onToggleFullScreen = { [weak self] in self?.toggleFullScreen() }
         // Tab from the video brings the controls up so focus can move into them.
         playerView.onTab = { [weak self] in self?.revealChrome() }
         voiceOverObservation = NSWorkspace.shared.observe(\.isVoiceOverEnabled) { [weak self] _, _ in
@@ -77,16 +79,16 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// The playing video's size in pixels, for Actual Size.
-    private var videoPixelSize: NSSize?
+    private var videoPixelSize: NSSize? {
+        didSet { playerView.videoPixelSize = videoPixelSize }
+    }
 
-    /// Shows the picture in `aspectRatio` (a shape preset), or in the card's own shape when `nil`; the window keeps
-    /// that shape while resized. `isCropping` cuts off what is outside the shape instead of squeezing the picture.
-    func setAspectRatio(_ aspectRatio: Double?, isCropping: Bool) {
-        guard playerView.aspectRatio != aspectRatio || playerView.isCropping != isCropping else { return }
-        playerView.isCropping = isCropping
-        playerView.aspectRatio = aspectRatio
+    /// Shows the picture with a card's shape, scaling and look; the window keeps the shape while resized.
+    func setPicture(_ setup: PictureSetup) {
+        guard playerView.setup != setup else { return }
+        playerView.setup = setup
         guard isPlaying, let videoPixelSize else { return }
-        let ratio = aspectRatio ?? videoPixelSize.width / videoPixelSize.height
+        let ratio = setup.aspect.ratio ?? videoPixelSize.width / videoPixelSize.height
         window?.contentAspectRatio = NSSize(width: ratio * 1000, height: 1000)
         fitContentHeight(toAspectRatio: ratio)
     }
@@ -96,7 +98,7 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
         videoPixelSize = NSSize(width: width, height: height)
         window?.title = deviceName
         window?.subtitle = details
-        let ratio = playerView.aspectRatio ?? Double(width) / Double(height)
+        let ratio = playerView.setup.aspect.ratio ?? Double(width) / Double(height)
         window?.contentAspectRatio = NSSize(width: ratio * 1000, height: 1000)
         fitContentHeight(toAspectRatio: ratio)
         playerView.setLauncherVisible(false)
@@ -118,6 +120,8 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func showLauncher() {
+        // The launcher needs the room, and a card that comes back starts in the full window.
+        leaveMiniPlayer()
         window?.title = "plugview"
         window?.subtitle = ""
         playerView.setLauncherVisible(true)
@@ -148,9 +152,74 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
     /// ⌥⌘T: floats the window over other apps, e.g. to watch while you work; remembered.
     @objc func toggleKeepOnTop(_ sender: Any?) {
         guard let window else { return }
-        let keepsOnTop = window.level != .floating
-        window.level = keepsOnTop ? .floating : .normal
+        // The mini player always floats; the choice is then about the full window.
+        let keepsOnTop = !UserDefaults.standard.bool(forKey: Self.keepsOnTopKey)
+        if !controls.isMiniPlayer { window.level = keepsOnTop ? .floating : .normal }
         UserDefaults.standard.set(keepsOnTop, forKey: Self.keepsOnTopKey)
+    }
+
+    // MARK: - Mini player
+
+    /// The full window's frame, to return to; set while the mini player is on.
+    private var frameBeforeMiniPlayer: NSRect?
+    private static let miniPlayerFrameKey = "MiniPlayerFrame"
+    private static let frameName = "PlayerWindow"
+
+    /// ⇧⌘M: a small window over every app and space, or back to the full one.
+    @objc func toggleMiniPlayer(_ sender: Any?) {
+        if frameBeforeMiniPlayer != nil { leaveMiniPlayer() } else { enterMiniPlayer() }
+    }
+
+    private func enterMiniPlayer() {
+        guard let window, isPlaying else { return }
+        guard !window.styleMask.contains(.fullScreen) else {
+            // macOS animates out of full screen; go on when it is done (`windowDidExitFullScreen`).
+            entersMiniPlayerAfterFullScreen = true
+            window.toggleFullScreen(nil)
+            return
+        }
+        frameBeforeMiniPlayer = window.frame
+        controls.isMiniPlayer = true
+        // The saved full-size frame must not become the small one.
+        window.setFrameAutosaveName("")
+        window.level = .floating
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        window.setFrame(miniPlayerFrame(for: window), display: true, animate: true)
+    }
+
+    private func leaveMiniPlayer() {
+        guard let window, let frame = frameBeforeMiniPlayer else { return }
+        UserDefaults.standard.set(NSStringFromRect(window.frame), forKey: Self.miniPlayerFrameKey)
+        frameBeforeMiniPlayer = nil
+        controls.isMiniPlayer = false
+        window.level = UserDefaults.standard.bool(forKey: Self.keepsOnTopKey) ? .floating : .normal
+        window.collectionBehavior = [.fullScreenPrimary]
+        window.setFrame(frame, display: true, animate: isPlaying)
+        window.setFrameAutosaveName(Self.frameName)
+    }
+
+    /// Where the mini player was left, if that is still on a screen; else the bottom right corner.
+    private func miniPlayerFrame(for window: NSWindow) -> NSRect {
+        let ratio = window.contentAspectRatio.width > 0 ? window.contentAspectRatio.width / window.contentAspectRatio.height : 16.0 / 9
+        let saved = UserDefaults.standard.string(forKey: Self.miniPlayerFrameKey).map(NSRectFromString)
+        if let saved, saved.width > 0, NSScreen.screens.contains(where: { $0.visibleFrame.contains(saved) }) {
+            return NSRect(x: saved.minX, y: saved.minY, width: saved.width, height: (saved.width / ratio).rounded())
+        }
+        let screen = (window.screen ?? NSScreen.main)?.visibleFrame ?? window.frame
+        let size = NSSize(width: 400, height: (400 / ratio).rounded())
+        return NSRect(x: screen.maxX - size.width - 20, y: screen.minY + 20, width: size.width, height: size.height)
+    }
+
+    func windowDidExitFullScreen(_ notification: Notification) {
+        guard entersMiniPlayerAfterFullScreen else { return }
+        entersMiniPlayerAfterFullScreen = false
+        enterMiniPlayer()
+    }
+
+    /// Full screen from the mini player starts from the full window, or it would come back small.
+    func toggleFullScreen() {
+        leaveMiniPlayer()
+        window?.toggleFullScreen(nil)
     }
 
     // MARK: - Controls menu (the same keys work on the video: M, S, R, up and down arrows)
@@ -178,8 +247,11 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
         case #selector(toggleMute(_:)), #selector(takeScreenshot(_:)), #selector(volumeUp(_:)), #selector(volumeDown(_:)):
             return window?.isKeyWindow == true
         case #selector(toggleKeepOnTop(_:)):
-            menuItem.state = window?.level == .floating ? .on : .off
+            menuItem.state = UserDefaults.standard.bool(forKey: Self.keepsOnTopKey) ? .on : .off
             return true
+        case #selector(toggleMiniPlayer(_:)):
+            menuItem.state = controls.isMiniPlayer ? .on : .off
+            return isPlaying
         case #selector(showActualSize(_:)), #selector(zoomVideoIn(_:)), #selector(zoomVideoOut(_:)):
             return isPlaying && window?.styleMask.contains(.fullScreen) == false
         default:
@@ -213,6 +285,7 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         hideChromeTask?.cancel()
+        leaveMiniPlayer()
         onClose()
     }
 
@@ -280,6 +353,7 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
 /// Live video with the launcher and the controls on top, and the key shortcuts.
 private final class PlayerView: NSView {
     private let previewLayer: AVCaptureVideoPreviewLayer
+    private let lookLayer = PictureLookLayer()
     private let launcherView: NSHostingView<LauncherView>
     private let controlsView: ControlsHostingView
     private let toastView: NSHostingView<ToastView>
@@ -290,6 +364,7 @@ private final class PlayerView: NSView {
     /// Tab pressed on the video: show the controls before focus moves.
     var onTab: () -> Void = {}
     var onMouseExit: () -> Void = {}
+    var onToggleFullScreen: () -> Void = {}
 
     init(session: AVCaptureSession, launcher: LauncherModel, controls: ControlsModel, onCommand: @escaping (PlayerCommand) -> Void) {
         previewLayer = AVCaptureVideoPreviewLayer(session: session)
@@ -343,22 +418,46 @@ private final class PlayerView: NSView {
         let layer = CALayer()
         layer.backgroundColor = NSColor.black.cgColor
         layer.addSublayer(previewLayer)
+        layer.addSublayer(lookLayer)
         return layer
     }
 
-    /// Width divided by height of the chosen picture shape; `nil` shows the card's own shape.
-    var aspectRatio: Double? {
-        didSet { updateGravity() }
+    /// The chosen shape, scaling and look.
+    var setup = PictureSetup() {
+        didSet {
+            let isShaped = setup.aspect.ratio != nil
+            // A shape squeezes the whole picture into it, or fills it and cuts off the rest.
+            previewLayer.videoGravity = !isShaped ? .resizeAspect : setup.cropsToShape ? .resizeAspectFill : .resize
+            previewLayer.masksToBounds = isShaped && setup.cropsToShape
+            previewLayer.magnificationFilter = setup.usesWholePixels ? .nearest : .linear
+            needsLayout = true
+        }
     }
 
-    /// Fills the shape and cuts off the rest, instead of squeezing the whole picture into it.
-    var isCropping = false {
-        didSet { updateGravity() }
+    /// The playing video's size, which whole-number scaling and the look's place depend on.
+    var videoPixelSize: NSSize? {
+        didSet { needsLayout = true }
     }
 
-    private func updateGravity() {
-        previewLayer.videoGravity = aspectRatio == nil ? .resizeAspect : isCropping ? .resizeAspectFill : .resize
-        previewLayer.masksToBounds = aspectRatio != nil && isCropping
+    /// Where the picture goes: the largest rectangle of its shape, or the largest whole multiple of its pixels.
+    private var pictureFrame: NSRect {
+        guard let videoPixelSize, videoPixelSize.height > 0 else { return bounds }
+        let scale = window?.backingScaleFactor ?? 1
+        if setup.usesWholePixels,
+            let size = wholePixelSize(
+                videoWidth: Int(videoPixelSize.width), videoHeight: Int(videoPixelSize.height), aspectRatio: setup.aspect.ratio,
+                availableWidth: bounds.width * scale, availableHeight: bounds.height * scale)
+        {
+            // On whole screen pixels, or the picture would be resampled after all.
+            return NSRect(
+                x: ((bounds.width * scale - size.width) / 2).rounded() / scale, y: ((bounds.height * scale - size.height) / 2).rounded() / scale,
+                width: size.width / scale, height: size.height / scale)
+        }
+        return fittedRect(aspectRatio: setup.aspect.ratio ?? videoPixelSize.width / videoPixelSize.height, in: bounds)
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
         needsLayout = true
     }
 
@@ -429,7 +528,10 @@ private final class PlayerView: NSView {
         super.layout()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        previewLayer.frame = aspectRatio.map { fittedRect(aspectRatio: $0, in: bounds) } ?? bounds
+        let pictureFrame = pictureFrame
+        // The card's own shape keeps the whole view, exactly as without any of this.
+        previewLayer.frame = setup.aspect.ratio == nil && !setup.usesWholePixels ? bounds : pictureFrame
+        lookLayer.show(setup.look, strength: setup.lookStrength, in: pictureFrame, scale: window?.backingScaleFactor ?? 1)
         CATransaction.commit()
         launcherView.frame = bounds
         signalNoticeView.frame = bounds
@@ -449,7 +551,7 @@ private final class PlayerView: NSView {
 
     override func keyDown(with event: NSEvent) {
         switch (event.keyCode, event.charactersIgnoringModifiers?.lowercased()) {
-        case (_, "f"): window?.toggleFullScreen(nil)
+        case (_, "f"): onToggleFullScreen()
         case (_, "m"): onCommand(.toggleMute)
         case (_, "s"): onCommand(.takeScreenshot)
         case (_, "q"): NSApp.terminate(nil)

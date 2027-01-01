@@ -25,7 +25,7 @@ Platforms: M macOS, W Windows, L Linux, D Steam Deck.
 | K08 | High CPU, dropped frames on MJPEG-only cards | W, L | W: Source Reader with a DXGI device manager and hardware transforms, NV12 out as D3D11 textures. L: `vajpegdec` when VA reports JPEG baseline, else `jpegdec`, chosen once per card and GPU; NVIDIA uses software decode | Planned W 6.2, L 6.7 | W2, L2 |
 | K09 | Viewers lag 100-300 ms behind the TV | all | The newest frame always wins: at most one pending read, one frame in flight. W: flip-model swap chain, waitable, maximum frame latency 1. L: sink `sync=false`, leaky queue of 1. M: preview layer, no queue | Done (M); Planned W 6.2, L 6.7 | M1, W1, L1 |
 | K10 | Judder at 144 Hz, a hitch every few seconds at 59.94 fps | all | Present frames as they arrive, never on a timer. `--measure` flags a refresh rate that is not a multiple of the frame rate | Done (advice); Planned W 6.2, L 6.7 | M7, W7, L7 |
-| K11 | Stretched or blurry picture: 4:3 retro consoles, Steam Deck's 16:10, pixel art | all | The window keeps the video's aspect ratio. Planned: aspect presets (4:3, 8:7, 16:10) and integer scaling with nearest-neighbor filtering, both zero-copy | Done (aspect); presets on `main` (Unreleased); integer scaling planned 4.2 | M8 |
+| K11 | Stretched or blurry picture: 4:3 retro consoles, Steam Deck's 16:10, pixel art | all | The window keeps the video's aspect ratio. Planned: aspect presets (4:3, 8:7, 16:10) and integer scaling with nearest-neighbor filtering, both zero-copy | Done (aspect); presets on `main` (Unreleased); integer scaling in the Mac app (M8 pending) | M8 |
 | K12 | Odd timings from retro scalers, or 480i combing | all | Help text: use the scaler's CEA 720p/1080p output. Deinterlacing is out of scope until there is demand | Help | — |
 
 ## Devices
@@ -51,7 +51,7 @@ Platforms: M macOS, W Windows, L Linux, D Steam Deck.
 | K24 | Crackles from a sample-rate mismatch (44.1 vs 48 kHz) | W | Read both mix formats, never assume a rate, convert in the engine | Planned W 6.2 | W11 |
 | K25 | Mono, swapped or wrong-pitch sound from an MS2109 dongle | W, M?, old L | It declares 96 kHz mono but sends 48 kHz stereo, swapped. W: `CardAudioQuirks`. L: kernel 5.9+ fixes it; warn on older kernels. M: unknown, test M12 | Done (W core); M test | M12, W12, L12 |
 | K26 | No game sound: the console sends Dolby, DTS or surround, or a headset is plugged into the controller | all | `signalHints` shows the sound help after 20 s of digital silence since the start, with a picture | Core; wire up: M 1.12, W 6.4, L 6.8 | M13, W13 |
-| K27 | Sound noticeably late on Bluetooth headphones | all | `--measure` flags Bluetooth. Video is never delayed automatically; an optional audio-delay slider is planned | Done (advice); Planned 4.x | M14 |
+| K27 | Sound noticeably late on Bluetooth headphones | all | `--measure` flags Bluetooth. Video is never delayed automatically; an optional audio-delay slider is planned | Done (advice); delay setting in the Mac app, for displays slower than the sound | M14 |
 | K28 | Card audio stops after hours (MS2109 turns into a flat square wave) | all | The silence hint covers it. Planned: reopen the audio once, then ask for a replug | Planned M 1.12, W 6.4, L 6.8 | M15 |
 | K29 | Another app holds the card's audio in exclusive mode | W | Shared mode only; say which app class to close; retry | Planned W 6.2 | — |
 

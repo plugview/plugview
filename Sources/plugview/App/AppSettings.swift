@@ -58,37 +58,54 @@ struct AppSettings {
         nonmutating set { defaults.set(newValue, forKey: Key.watchesSignal) }
     }
 
-    /// The shape a card's picture is shown in; without a device, or for one with no choice of its own, the shape for
-    /// every card.
-    func aspect(forDevice uniqueID: String?) -> AspectPreset {
-        let own = uniqueID.flatMap { defaults.dictionary(forKey: Key.aspects)?[$0] as? String }
-        return (own ?? defaults.string(forKey: Key.aspect)).flatMap(AspectPreset.init(rawValue:)) ?? .automatic
+    /// How a card's picture and sound are set up.
+    ///
+    /// Without a device, or for a choice a card has not made, the setup for every card.
+    func pictureSetup(forDevice uniqueID: String?) -> PictureSetup {
+        let plain = PictureSetup()
+        return PictureSetup(
+            aspect: cardValue(Key.aspect, uniqueID).flatMap(AspectPreset.init(rawValue:)) ?? plain.aspect,
+            cropsToShape: cardValue(Key.cropsToShape, uniqueID) ?? plain.cropsToShape,
+            usesWholePixels: cardValue(Key.usesWholePixels, uniqueID) ?? plain.usesWholePixels,
+            look: cardValue(Key.look, uniqueID).flatMap(PictureLook.init(rawValue:)) ?? plain.look,
+            lookStrength: cardValue(Key.lookStrength, uniqueID).flatMap(LookStrength.init(rawValue:)) ?? plain.lookStrength,
+            expandsLimitedRange: uniqueID.map(expandsLimitedRange) ?? false,
+            audioDelayMs: min(AudioDelay.maxMs, max(0, cardValue(Key.audioDelayMs, uniqueID) ?? plain.audioDelayMs)))
     }
 
-    func setAspect(_ aspect: AspectPreset, forDevice uniqueID: String?) {
+    /// Stores only what changed, so a card keeps following the setup for every card in everything else.
+    func setPictureSetup(_ setup: PictureSetup, forDevice uniqueID: String?) {
+        let saved = pictureSetup(forDevice: uniqueID)
+        if setup.aspect != saved.aspect { setCardValue(setup.aspect.rawValue, Key.aspect, uniqueID) }
+        if setup.cropsToShape != saved.cropsToShape { setCardValue(setup.cropsToShape, Key.cropsToShape, uniqueID) }
+        if setup.usesWholePixels != saved.usesWholePixels { setCardValue(setup.usesWholePixels, Key.usesWholePixels, uniqueID) }
+        if setup.look != saved.look { setCardValue(setup.look.rawValue, Key.look, uniqueID) }
+        if setup.lookStrength != saved.lookStrength { setCardValue(setup.lookStrength.rawValue, Key.lookStrength, uniqueID) }
+        if setup.audioDelayMs != saved.audioDelayMs { setCardValue(setup.audioDelayMs, Key.audioDelayMs, uniqueID) }
+        if let uniqueID, setup.expandsLimitedRange != saved.expandsLimitedRange {
+            setExpandsLimitedRange(setup.expandsLimitedRange, forDevice: uniqueID)
+        }
+    }
+
+    /// The card's own value under `<key>s`, a dictionary by device, or the one for every card under `key`.
+    private func cardValue<Value>(_ key: String, _ uniqueID: String?) -> Value? {
+        uniqueID.flatMap { defaults.dictionary(forKey: key + "s")?[$0] as? Value } ?? defaults.object(forKey: key) as? Value
+    }
+
+    private func setCardValue(_ value: Any, _ key: String, _ uniqueID: String?) {
         guard let uniqueID else {
-            defaults.set(aspect.rawValue, forKey: Key.aspect)
+            defaults.set(value, forKey: key)
             return
         }
-        var aspects = defaults.dictionary(forKey: Key.aspects) ?? [:]
-        aspects[uniqueID] = aspect.rawValue
-        defaults.set(aspects, forKey: Key.aspects)
+        var values = defaults.dictionary(forKey: key + "s") ?? [:]
+        values[uniqueID] = value
+        defaults.set(values, forKey: key + "s")
     }
 
-    /// Whether the shape cuts off the console's side bars instead of squeezing the picture; kept like the shape.
-    func cropsToShape(forDevice uniqueID: String?) -> Bool {
-        let own = uniqueID.flatMap { defaults.dictionary(forKey: Key.cropsToShapes)?[$0] as? Bool }
-        return own ?? defaults.bool(forKey: Key.cropsToShape)
-    }
-
-    func setCropsToShape(_ isOn: Bool, forDevice uniqueID: String?) {
-        guard let uniqueID else {
-            defaults.set(isOn, forKey: Key.cropsToShape)
-            return
-        }
-        var values = defaults.dictionary(forKey: Key.cropsToShapes) ?? [:]
-        values[uniqueID] = isOn
-        defaults.set(values, forKey: Key.cropsToShapes)
+    /// Saved console setups, in the order they were made.
+    var profiles: [ConsoleProfile] {
+        get { defaults.data(forKey: Key.profiles).flatMap { try? JSONDecoder().decode([ConsoleProfile].self, from: $0) } ?? [] }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.profiles) }
     }
 
     /// The controls offer recording; the movie output is attached at start (opt-in).
@@ -152,9 +169,12 @@ struct AppSettings {
         static let volumePercent = "VolumePercent"
         static let watchesSignal = "WatchesSignal"
         static let aspect = "AspectPreset"
-        static let aspects = "AspectPresets"
         static let cropsToShape = "CropsToShape"
-        static let cropsToShapes = "CropsToShapes"
+        static let usesWholePixels = "WholePixelScale"
+        static let look = "PictureLook"
+        static let lookStrength = "LookStrength"
+        static let audioDelayMs = "AudioDelay"
+        static let profiles = "ConsoleProfiles"
         static let replayLength = "ReplaySeconds"
         static let recordingQuality = "RecordingQuality"
         static let recordingDirectory = "RecordingDirectory"

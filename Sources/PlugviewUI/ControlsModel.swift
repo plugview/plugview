@@ -25,6 +25,15 @@ public final class ControlsModel {
     public var canToggleFullScreen = true
     /// The color-range fix is available: the Mac draws it with a layer filter, which iPadOS layers do not support.
     public var canExpandLimitedRange = true
+    /// Saved console setups; the bar and the menu bar panel offer them once there is one.
+    public var profiles: [ConsoleProfile] = []
+    /// The profile whose setup is exactly the current one, if any.
+    public var activeProfileID: UUID?
+    public var applyProfile: (ConsoleProfile) -> Void = { _ in }
+    /// The window is the small always-on-top player, which only has room for a few buttons.
+    public var isMiniPlayer = false
+    /// Enters or leaves the mini player; `nil` where there is none (the iPad, a terminal launch).
+    public var toggleMiniPlayer: (() -> Void)?
     /// A short message over the video, e.g. after a screenshot; it goes away on its own.
     public var toast: Toast?
     /// What the signal watch says over the video, if anything.

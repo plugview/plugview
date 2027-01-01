@@ -48,13 +48,18 @@ extension AppDelegate {
                 NSSound(named: "Grab")?.play()
                 print("Screenshot saved to \(url.path)")
                 controls.toast = Toast(symbol: "camera", message: localized("Screenshot saved"), actionTitle: localized("Show")) {
-                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                    self.showScreenshot(at: url)
                 }
+                reloadClips()
             } catch {
                 printError("screenshot failed: \(error)")
                 controls.toast = Toast(symbol: "exclamationmark.triangle", message: localized("Could not save the screenshot"), isWarning: true)
             }
         }
+    }
+
+    private func showScreenshot(at url: URL) {
+        if launchMode == .app { openClips(showing: url) } else { NSWorkspace.shared.activateFileViewerSelecting([url]) }
     }
 
     /// Fills the mode menu and the picture shape for the current device; only an app launch offers it.
@@ -64,7 +69,6 @@ extension AppDelegate {
             controls.modes = []
             return
         }
-        controls.expandsLimitedRange = settings.expandsLimitedRange(forDevice: deviceID)
         windowController.setExpandsLimitedRange(controls.expandsLimitedRange)
         let modes = DeviceCatalog.videoModes(ofVideoDevice: deviceID)
         controls.modes = pickableModes(in: modes)

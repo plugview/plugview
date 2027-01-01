@@ -1,0 +1,85 @@
+#if os(macOS)
+    import PlugviewCore
+    import SwiftUI
+
+    /// Activate, renew or remove plugview Pro on this Mac.
+    struct LicensePane: View {
+        let license: LicenseModel
+        @State private var key = ""
+        @State private var isConfirmingDeactivation = false
+
+        var body: some View {
+            SettingsSection(title: "PRO") {
+                statusRow
+                if let message = license.errorMessage {
+                    Divider().overlay(Palette.line)
+                    Text(message).font(BrandFonts.sans(13)).foregroundStyle(Palette.tally).fixedSize(horizontal: false, vertical: true).padding(14)
+                }
+                if license.status == .none {
+                    Divider().overlay(Palette.line)
+                    keyField
+                }
+            }
+            Text(localized("One key works on 3 computers. plugview renews it by itself about once a month and keeps working offline for 14 days after that."))
+                .font(BrandFonts.sans(12)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+        }
+
+        @ViewBuilder private var statusRow: some View {
+            switch license.status {
+            case .none:
+                SettingsRow(title: localized("Free"), detail: localized("Playing is free forever. Pro adds what you do with the picture.")) { progress }
+            case .active(let date):
+                SettingsRow(
+                    title: localized("Pro is active"), detail: localized("Works offline until \(date.formatted(date: .long, time: .omitted)).")
+                ) {
+                    HStack(spacing: 8) {
+                        progress
+                        deactivateButton
+                    }
+                }
+            case .expired:
+                SettingsRow(title: localized("Pro needs to check in"), detail: localized("Connect to the internet and try again.")) {
+                    HStack(spacing: 8) {
+                        progress
+                        Button(localized("Try again"), action: license.refresh).buttonStyle(PanelButtonStyle(isPrimary: true)).disabled(license.isWorking)
+                        deactivateButton
+                    }
+                }
+            }
+        }
+
+        private var deactivateButton: some View {
+            Button(localized("Deactivate")) { isConfirmingDeactivation = true }
+                .buttonStyle(PanelButtonStyle(isPrimary: false))
+                .disabled(license.isWorking)
+                .confirmationDialog(localized("Deactivate Pro on this Mac?"), isPresented: $isConfirmingDeactivation) {
+                    Button(localized("Deactivate"), role: .destructive, action: license.deactivate)
+                } message: {
+                    Text(localized("This frees one of your 3 computers. You need your key to activate it again."))
+                }
+        }
+
+        @ViewBuilder private var progress: some View {
+            if license.isWorking { ProgressView().controlSize(.small) }
+        }
+
+        private var keyField: some View {
+            HStack(spacing: 8) {
+                TextField("PLUG-XXXX-XXXX-XXXX-XXXX-XXXX", text: $key).textFieldStyle(.plain).font(BrandFonts.mono(13)).autocorrectionDisabled()
+                    .onSubmit(activate)
+                    .padding(.horizontal, 10).frame(minHeight: 28)
+                    .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 7))
+                    .accessibilityLabel(localized("License key"))
+                Button(localized("Activate"), action: activate).buttonStyle(PanelButtonStyle(isPrimary: true)).disabled(trimmedKey.isEmpty || license.isWorking)
+            }
+            .padding(14)
+        }
+
+        private var trimmedKey: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+        private func activate() {
+            guard !trimmedKey.isEmpty, !license.isWorking else { return }
+            license.activate(trimmedKey)
+        }
+    }
+#endif

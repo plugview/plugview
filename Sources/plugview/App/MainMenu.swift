@@ -29,6 +29,14 @@ func makeMainMenu(hasMenuBarItem: Bool) -> NSMenu {
     let keepOnTopItem = viewMenu.addItem(withTitle: localized("Keep on Top"), action: #selector(PlayerWindowController.toggleKeepOnTop(_:)), keyEquivalent: "t")
     keepOnTopItem.keyEquivalentModifierMask = [.option, .command]
 
+    if hasMenuBarItem {
+        let miniPlayerItem = viewMenu.addItem(
+            withTitle: localized("Mini player"), action: #selector(PlayerWindowController.toggleMiniPlayer(_:)), keyEquivalent: "m")
+        miniPlayerItem.keyEquivalentModifierMask = [.shift, .command]
+        viewMenu.addItem(.separator())
+        viewMenu.addItem(withTitle: localized("Clips"), action: #selector(AppDelegate.showClips(_:)), keyEquivalent: "l")
+    }
+
     // The video's plain-key shortcuts, listed so they can be found; PlayerWindowController handles them.
     // U+F700 and U+F701 are NSUpArrowFunctionKey and NSDownArrowFunctionKey.
     let controlsMenu = NSMenu(title: localized("Controls"))

@@ -45,6 +45,11 @@ final class MovieRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
     let output = AVCaptureMovieFileOutput()
     private let finishedHandler = OSAllocatedUnfairLock<(@Sendable (RecordingOutcome) -> Void)?>(initialState: nil)
     #if os(macOS)
+        private let openFile = OSAllocatedUnfairLock<URL?>(initialState: nil)
+
+        /// The recording being written, if any.
+        var openFileURL: URL? { openFile.withLock { $0 } }
+
         private let folder = OSAllocatedUnfairLock(initialState: MovieRecorder.moviesDirectory)
 
         /// Where the next recording or replay is saved.
@@ -74,10 +79,17 @@ final class MovieRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
         guard budget > Self.minimumBytes else { throw RecordingError.storageFull }
         setBitRate(bitRate, for: video)
         output.maxRecordedFileSize = budget
-        output.startRecording(to: directory.appending(path: Self.fileName(at: .now)), recordingDelegate: self)
+        let url = directory.appending(path: Self.fileName(at: .now))
+        #if os(macOS)
+            openFile.withLock { $0 = url }
+        #endif
+        output.startRecording(to: url, recordingDelegate: self)
     }
 
     func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo url: URL, from connections: [AVCaptureConnection], error: (any Error)?) {
+        #if os(macOS)
+            openFile.withLock { $0 = nil }
+        #endif
         let nsError = error.map { $0 as NSError }
         // An interruption, an unplug or the size limit still finish a playable file.
         let isPlayable = nsError.map { $0.userInfo[AVErrorRecordingSuccessfullyFinishedKey] as? Bool ?? false } ?? true
@@ -141,7 +153,7 @@ final class MovieRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
     #if os(macOS)
         private func moveToFolder(_ url: URL) -> RecordingOutcome {
             let directory = directory
-            let destination = directory.appending(path: Self.fileName(at: .now).replacing("plugview ", with: "plugview replay ", maxReplacements: 1))
+            let destination = directory.appending(path: Self.fileName(at: .now, prefix: "replay "))
             do {
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                 try FileManager.default.moveItem(at: url, to: destination)
@@ -180,12 +192,12 @@ final class MovieRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
         }
     #endif
 
-    /// `plugview 2026-12-05 at 19.05.12.mov`, named like the screenshots.
-    private static func fileName(at date: Date) -> String {
+    /// `plugview 2026-12-05 at 19.05.12.mov`, named like the screenshots; `prefix` tells the kind (see `ClipKind`).
+    static func fileName(at date: Date, prefix: String = "") -> String {
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
         let name = screenshotFileName(
             year: parts.year ?? 0, month: parts.month ?? 0, day: parts.day ?? 0, hour: parts.hour ?? 0, minute: parts.minute ?? 0,
             second: parts.second ?? 0)
-        return String(name.dropLast(".png".count)) + ".mov"
+        return "plugview " + prefix + name.dropFirst("plugview ".count).dropLast(".png".count) + ".mov"
     }
 }

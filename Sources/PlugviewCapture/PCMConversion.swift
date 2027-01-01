@@ -14,3 +14,25 @@ enum PCMConversion {
         return status == noErr ? buffer : nil
     }
 }
+
+/// Turns card audio into the deinterleaved Float32 that a player node takes.
+///
+/// Cards usually send interleaved Int16.
+final class PlaybackConverter {
+    private var converter: AVAudioConverter?
+
+    func convert(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        guard buffer.format.commonFormat != .pcmFormatFloat32 || buffer.format.isInterleaved else { return buffer }
+        guard let target = AVAudioFormat(standardFormatWithSampleRate: buffer.format.sampleRate, channels: buffer.format.channelCount) else {
+            return nil
+        }
+        if converter?.inputFormat != buffer.format { converter = AVAudioConverter(from: buffer.format, to: target) }
+        guard let converter, let converted = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: buffer.frameLength) else { return nil }
+        do {
+            try converter.convert(to: converted, from: buffer)
+        } catch {
+            return nil
+        }
+        return converted
+    }
+}

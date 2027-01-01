@@ -15,64 +15,104 @@ public struct ControlsView: View {
 
     public var body: some View {
         HStack(spacing: 4) {
-            Button(action: model.toggleMute) {
-                Image(systemName: speakerSymbol).contentTransition(.symbolEffect(.replace)).frame(width: 18)
-            }
-            .buttonStyle(ControlButtonStyle())
-            .help(isSilent ? localized("Unmute (M)") : localized("Mute (M)"))
-            .accessibilityLabel(isSilent ? localized("Unmute") : localized("Mute"))
-
-            HStack(spacing: 10) {
-                VolumeTrack(percent: model.effectiveVolumePercent, onChange: model.setVolume)
-                Text("\(model.effectiveVolumePercent)%").monospacedDigit().frame(width: ControlMetrics.fontSize * 3, alignment: .trailing)
-            }
-            .padding(.leading, 6)
-            .padding(.trailing, 10)
-
-            Button(action: model.takeScreenshot) {
-                Image(systemName: "camera").frame(width: 18)
-            }
-            .buttonStyle(ControlButtonStyle())
-            .help(localized("Screenshot (S)"))
-            .accessibilityLabel(localized("Screenshot"))
-
-            if model.canReplay {
-                Button(action: model.showReplay) {
-                    Image(systemName: "gobackward.\(model.replayLength.rawValue)").frame(width: 18)
-                }
-                .buttonStyle(ControlButtonStyle())
-                .help(Self.replayHelp)
-                .accessibilityLabel(localized("Replay the last \(model.replayLength.rawValue) seconds"))
-            }
-
+            muteButton
+            if !model.isMiniPlayer { volume }
+            screenshotButton
+            if model.canReplay { replayButton }
             if model.canRecord { recordButton }
-
-            if !model.modes.isEmpty { modeMenu }
-            if model.devices.count > 1 { deviceMenu }
-
-            if let openSettings = model.openSettings {
-                Button(action: openSettings) {
-                    Image(systemName: "gearshape").frame(width: 18)
-                }
-                .buttonStyle(ControlButtonStyle())
-                .help(localized("Settings"))
-                .accessibilityLabel(localized("Settings"))
-            }
-
-            if model.canToggleFullScreen {
-                Button(action: model.toggleFullScreen) {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 18)
-                }
-                .buttonStyle(ControlButtonStyle())
-                .help(localized("Full Screen (F)"))
-                .accessibilityLabel(localized("Full Screen"))
-            }
+            if !model.isMiniPlayer { setupControls }
+            if let toggleMiniPlayer = model.toggleMiniPlayer { miniPlayerButton(toggleMiniPlayer) }
+            if model.canToggleFullScreen && !model.isMiniPlayer { fullScreenButton }
         }
         .font(BrandFonts.mono(ControlMetrics.fontSize))
         .foregroundStyle(Palette.bone)
         .padding(5)
         .panelChrome()
         .fixedSize()
+    }
+
+    private var muteButton: some View {
+        Button(action: model.toggleMute) {
+            Image(systemName: speakerSymbol).contentTransition(.symbolEffect(.replace)).frame(width: 18)
+        }
+        .buttonStyle(ControlButtonStyle())
+        .help(isSilent ? localized("Unmute (M)") : localized("Mute (M)"))
+        .accessibilityLabel(isSilent ? localized("Unmute") : localized("Mute"))
+    }
+
+    private var volume: some View {
+        HStack(spacing: 10) {
+            VolumeTrack(percent: model.effectiveVolumePercent, onChange: model.setVolume)
+            Text("\(model.effectiveVolumePercent)%").monospacedDigit().frame(width: ControlMetrics.fontSize * 3, alignment: .trailing)
+        }
+        .padding(.leading, 6)
+        .padding(.trailing, 10)
+    }
+
+    private var screenshotButton: some View {
+        Button(action: model.takeScreenshot) {
+            Image(systemName: "camera").frame(width: 18)
+        }
+        .buttonStyle(ControlButtonStyle())
+        .help(localized("Screenshot (S)"))
+        .accessibilityLabel(localized("Screenshot"))
+    }
+
+    private var replayButton: some View {
+        Button(action: model.showReplay) {
+            Image(systemName: "gobackward.\(model.replayLength.rawValue)").frame(width: 18)
+        }
+        .buttonStyle(ControlButtonStyle())
+        .help(Self.replayHelp)
+        .accessibilityLabel(localized("Replay the last \(model.replayLength.rawValue) seconds"))
+    }
+
+    /// What plays and how: resolution, console profile, device, settings.
+    @ViewBuilder private var setupControls: some View {
+        if !model.modes.isEmpty { modeMenu }
+        if !model.profiles.isEmpty { profileMenu }
+        if model.devices.count > 1 { deviceMenu }
+        if let openSettings = model.openSettings {
+            Button(action: openSettings) {
+                Image(systemName: "gearshape").frame(width: 18)
+            }
+            .buttonStyle(ControlButtonStyle())
+            .help(localized("Settings"))
+            .accessibilityLabel(localized("Settings"))
+        }
+    }
+
+    private func miniPlayerButton(_ toggle: @escaping () -> Void) -> some View {
+        Button(action: toggle) {
+            Image(systemName: model.isMiniPlayer ? "pip.exit" : "pip.enter").frame(width: 18)
+        }
+        .buttonStyle(ControlButtonStyle())
+        .help(model.isMiniPlayer ? localized("Leave mini player (⇧⌘M)") : localized("Mini player (⇧⌘M)"))
+        .accessibilityLabel(model.isMiniPlayer ? localized("Leave mini player") : localized("Mini player"))
+    }
+
+    private var fullScreenButton: some View {
+        Button(action: model.toggleFullScreen) {
+            Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 18)
+        }
+        .buttonStyle(ControlButtonStyle())
+        .help(localized("Full Screen (F)"))
+        .accessibilityLabel(localized("Full Screen"))
+    }
+
+    private var profileMenu: some View {
+        Menu {
+            ProfileMenuItems(model: model)
+        } label: {
+            Image(systemName: "gamecontroller").frame(width: 18)
+        }
+        .menuStyle(.button)
+        .buttonStyle(ControlButtonStyle())
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(localized("Console profile"))
+        .accessibilityLabel(localized("Console profile"))
+        .accessibilityValue(model.activeProfile?.name ?? "")
     }
 
     private var isSilent: Bool { model.effectiveVolumePercent == 0 }
@@ -166,6 +206,25 @@ struct DeviceMenuItems: View {
             }
         }
     }
+}
+
+/// Every saved console setup, with a check on the one in use.
+struct ProfileMenuItems: View {
+    let model: ControlsModel
+
+    var body: some View {
+        ForEach(model.profiles) { profile in
+            Button {
+                model.applyProfile(profile)
+            } label: {
+                checkedLabel(profile.name, isChecked: profile.id == model.activeProfileID)
+            }
+        }
+    }
+}
+
+extension ControlsModel {
+    var activeProfile: ConsoleProfile? { profiles.first { $0.id == activeProfileID } }
 }
 
 @ViewBuilder func checkedLabel(_ title: String, isChecked: Bool) -> some View {

@@ -237,7 +237,7 @@
         private let queue = DispatchQueue(label: "plugview.audio", qos: .userInteractive)
         private let engine = AVAudioEngine()
         private let player = AVAudioPlayerNode()
-        private var converter: AVAudioConverter?
+        private let converter = PlaybackConverter()
         private var replay: ReplayBuffer?
 
         override init() {
@@ -258,12 +258,11 @@
             queue.async {
                 self.player.stop()
                 self.engine.stop()
-                self.converter = nil
             }
         }
 
         func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-            guard let pcm = PCMConversion.pcmBuffer(from: sampleBuffer), let playable = convertedForPlayback(pcm) else { return }
+            guard let pcm = PCMConversion.pcmBuffer(from: sampleBuffer), let playable = converter.convert(pcm) else { return }
             replay?.appendAudio(playable, at: sampleBuffer.presentationTimeStamp)
             if !engine.isRunning {
                 engine.connect(player, to: engine.mainMixerNode, format: playable.format)
@@ -278,22 +277,6 @@
             // shortcut: no drift control; if the card clock runs fast the queue (and the lag) grows. Add one if a
             // 10-minute session on the iPad shows growing audio lag.
             player.scheduleBuffer(playable)
-        }
-
-        /// The player node takes standard (deinterleaved Float32) buffers; cards usually send interleaved Int16.
-        private func convertedForPlayback(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
-            guard buffer.format.commonFormat != .pcmFormatFloat32 || buffer.format.isInterleaved else { return buffer }
-            guard let target = AVAudioFormat(standardFormatWithSampleRate: buffer.format.sampleRate, channels: buffer.format.channelCount) else {
-                return nil
-            }
-            if converter?.inputFormat != buffer.format { converter = AVAudioConverter(from: buffer.format, to: target) }
-            guard let converter, let converted = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: buffer.frameLength) else { return nil }
-            do {
-                try converter.convert(to: converted, from: buffer)
-            } catch {
-                return nil
-            }
-            return converted
         }
     }
 #endif

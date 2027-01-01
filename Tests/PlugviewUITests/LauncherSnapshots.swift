@@ -97,11 +97,33 @@ import Testing
         menuBar.updateStatus = .available(version: "0.3.1", url: URL(filePath: "/"), canInstall: true)
         try render(MenuBarView(launcher: launcher, controls: controls, menuBar: menuBar), to: outputDirectory.appending(path: "8-menu-bar.png"))
 
+        let retro = PictureSetup(aspect: .standard4x3, look: .crt)
+        controls.profiles = [ConsoleProfile(name: "SNES", setup: retro), ConsoleProfile(name: "Switch", setup: PictureSetup())]
+        controls.activeProfileID = controls.profiles[0].id
+        controls.toggleMiniPlayer = {}
+        try render(ControlsView(model: controls).padding(24).background(.gray), to: outputDirectory.appending(path: "7d-controls-profiles.png"))
+        controls.isMiniPlayer = true
+        try render(ControlsView(model: controls).padding(24).background(.gray), to: outputDirectory.appending(path: "7e-controls-mini.png"))
+        controls.isMiniPlayer = false
+        options.look = .crt
+        let license = LicenseModel()
+
+        let clips = ClipsModel()
+        clips.clips = [ClipKind.recording, .replay, .trim, .screenshot].enumerated().map { index, kind in
+            Clip(
+                url: URL(filePath: "/tmp/\(kind.rawValue)"), kind: kind, createdAt: Date(timeIntervalSince1970: 1_796_000_000 - Double(index) * 90_000),
+                byteCount: 48_000_000 / (index + 1), seconds: kind == .screenshot ? nil : 92.0 / Double(index + 1))
+        }
+        clips.hasLoaded = true
+        try renderHosted(ClipsView(model: clips) {}, size: NSSize(width: 940, height: 560), to: outputDirectory.appending(path: "14-clips.png"))
+        clips.clips = []
+        try renderHosted(ClipsView(model: clips) {}, size: NSSize(width: 940, height: 560), to: outputDirectory.appending(path: "14b-clips-empty.png"))
+
         // ImageRenderer draws no scroll views, so the settings window goes through an AppKit hosting view.
         for (index, pane) in SettingsPane.allCases.enumerated() {
             options.pane = pane
             try renderHosted(
-                SettingsWindowView(options: options, controls: controls, menuBar: menuBar) {}, size: NSSize(width: 780, height: 560),
+                SettingsWindowView(options: options, controls: controls, menuBar: menuBar, license: license) {}, size: NSSize(width: 780, height: 640),
                 to: outputDirectory.appending(path: "13-settings-\(index)-\(pane).png"))
         }
 
