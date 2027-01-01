@@ -55,6 +55,11 @@
     <color type="primary" scheme_preference="dark">#0A0A0C</color>
   </branding>
   <releases>
+    <release version="0.5.0" date="2026-12-31">
+      <description>
+        <p>Spanish, and a check for new versions.</p>
+      </description>
+    </release>
     <release version="0.4.4" date="2026-10-03">
       <description>
         <p>plugview for Linux as a Flatpak.</p>

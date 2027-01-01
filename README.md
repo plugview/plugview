@@ -40,10 +40,12 @@ thing: it opens the capture card and plays, with sound, at the lowest latency th
 - **Screenshots.** Press `S` for a full-resolution PNG of the current frame.
 - **Your window.** Actual size, zoom, keep on top, full screen; full-range colors for cards that send gray blacks.
 - **Self-check.** `plugview --measure` reports the real frame rate and latency and tells you what to fix.
-- **Zero dependencies.** One native binary, Apple frameworks only. Under 2 MB to download.
+- **Zero dependencies.** One native binary, Apple frameworks only. Under 3 MB to download.
 
-Coming in the next release (on `main`, see [CHANGELOG.md](CHANGELOG.md)): recording, instant replay of the last 30
-seconds, picture shapes (4:3, 8:7, 16:10), Spanish, and an [accessibility](docs/ACCESSIBILITY.md) pass.
+- **Record and replay.** Save what you play with its sound, or the last 15, 30 or 60 seconds after they happened; trim and
+  share them in Clips. Off until you turn them on. A preview of plugview Pro, free for now.
+- **Old consoles look right.** 4:3 and 8:7 shapes, sharp pixels, scanlines, and a profile per console.
+- **English and Spanish**, with an [accessibility](docs/ACCESSIBILITY.md) pass.
 
 <table>
   <tr>
@@ -108,8 +110,8 @@ make app                # builds .build/dist/plugview.app
 | Linux x86-64 with Flatpak, the Steam Deck included | [plugview-linux-x86_64.flatpak](https://plugview.app/releases/latest/plugview-linux-x86_64.flatpak) | `flatpak install --user plugview-linux-x86_64.flatpak`; the command is `flatpak run app.plugview.plugview`. |
 | Linux x86-64 with GTK 4.16+ and GStreamer 1.24+ | [plugview-linux-x86_64.tar.gz](https://plugview.app/releases/latest/plugview-linux-x86_64.tar.gz) | Unpack, run `./install.sh`: the app with its tray, and the command. See [`linux/`](linux/README.md). |
 
-The Linux app has the Mac's launcher, controls, screenshots, signal watch and a tray icon; the Windows preview is
-a plain window with keys for now (the full app is on `main` for the next release). Neither has been run on its own hardware with a capture card yet: reports are
+The Linux app has the Mac's launcher, controls, screenshots, signal watch and a tray icon; the Windows preview has them too
+since 0.5.0. Neither has been run on its own hardware with a capture card yet: reports are
 welcome. The source of each release is at `https://plugview.app/releases/<version>/plugview-<version>-source.tar.gz`.
 
 ### Not notarized yet
@@ -158,15 +160,15 @@ The video fills the window with no title bar. Move the mouse to show the window 
 when the mouse rests. Scroll over the bar to change the volume. The camera button saves a screenshot. The resolution
 panel also has **Full-range colors**: turn it on if blacks look gray and colors washed out (some cards label their
 video's color range wrong); screenshots get the same fix. Drag the video to move the window. Resize it by
-dragging an edge; it keeps the video's aspect ratio (or, in the next release, the picture shape you pick) and
+dragging an edge; it keeps the video's aspect ratio (or the picture shape you pick) and
 remembers its size and position.
 
 ### Menu bar
 
 Opened as an app, plugview also puts its mark in the menu bar: empty while it waits, with the play triangle once a
 card has signal, filled while it plays. Click it for the status, the resolution and frame rate (Automatic picks
-the smoothest; your choice is remembered per card), and the settings (in the next release these move to one settings
-window, **⌘,**, with the picture, sound and recording options):
+the smoothest; your choice is remembered per card), and the device. **Settings…**
+(**⌘,**) has the picture, sound and recording options, and under General:
 
 - **Open when a card is plugged in**: with plugview in the menu bar, plugging in a card opens the window and plays.
 - **Stay in the menu bar when closed**: closing the window releases the card (the camera light goes off) and
@@ -206,7 +208,7 @@ permission belongs to your terminal app (Terminal, iTerm, Warp, …). If you sai
 
 Found a bug? [Open an issue](https://github.com/plugview/plugview/issues/new/choose) and include the output
 of `plugview --list` and `plugview --measure`. For a crash, [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md) shows how to
-collect the logs and crash reports the next release keeps.
+collect the logs and crash reports plugview keeps.
 
 ## Contributing
 

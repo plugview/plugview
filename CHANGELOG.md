@@ -6,19 +6,10 @@ All notable changes to plugview are listed here. The format follows
 
 ## [Unreleased]
 
-### Added
+## [0.5.0] - 2026-12-31
 
-- **Clips** in the Mac app (⌘L): every screenshot, recording and replay in one window, to watch, trim, share, drag out or
-  move to the Trash. Trimming saves a new clip without encoding again and keeps the original.
-- **Mini player** (⇧⌘M): a small window over every app and space, which remembers its place.
-- **Looks** in Settings › Picture: scanlines, picture tube and handheld, in three strengths. They are drawn over the
-  picture, never into it, so screenshots and recordings stay clean.
-- **Sharp pixels**: enlarges the picture only by whole numbers, for pixel art.
-- **Console profiles**: save the shape, look, colors and sound delay under a console's name, and switch from the controls
-  or the menu bar.
-- **Sound delay** up to 300 ms, for a TV or projector that shows the picture late. Off by default; while it is off the
-  sound takes the same path as before.
-- Looks and profiles are a preview of plugview Pro, free for now, like recording and replay.
+The Mac app gets much faster, records, replays, and has a real settings window. Recording, instant replay, looks and console
+profiles are a preview of plugview Pro, free for now.
 
 ### Changed
 
@@ -26,10 +17,17 @@ All notable changes to plugview are listed here. The format follows
   (measured on a UGREEN 25773; see `docs/PERFORMANCE.md`). macOS was holding the picture back to wait for its own slow sound
   output; plugview now plays the sound itself, apart from the picture.
 
-## [0.5.0] - not released yet
-
 ### Added
 
+- **Clips** in the Mac app (⌘L): every screenshot, recording and replay in one window, to watch, trim, share, drag out or
+  move to the Trash. Trimming saves a new clip without encoding again and keeps the original.
+- **Mini player** (⇧⌘M): a small window over every app and space, which remembers its place.
+- **Looks** in Settings › Picture: scanlines, picture tube and handheld, in three strengths. They are drawn over the
+  picture, never into it, so screenshots and recordings stay clean.
+- **Sharp pixels**: enlarges the picture only by whole numbers, without smoothing, for pixel art.
+- **Console profiles**: save the shape, look, colors and sound delay under a console's name, and switch from the controls
+  or the menu bar.
+- **Sound delay** up to 300 ms, for a TV or projector that shows the picture late. Off by default.
 - **Linux update checks:** direct downloads check for a newer release in the background, with a setting to turn
   checks off and download links in the tray and window; the command never checks.
 - **plugview for iPad** (not released yet; build it with Xcode, see `ios/README.md`): USB-C iPads with iPadOS 17 or
@@ -47,16 +45,16 @@ All notable changes to plugview are listed here. The format follows
   keeps the shape and full screen letterboxes it, still without copying frames. The Mac remembers the shape for
   each card, and can cut off the black side bars a console sends instead of squeezing the picture.
 - **One settings window** (⌘,, the gear in the controls, or the menu bar panel): General, Picture, Sound, Recording,
-  Shortcuts, Card and About. Every change is saved and applied at once. The menu bar panel keeps the status, device and
+  Profiles, Shortcuts, Card and About. Every change is saved and applied at once. The menu bar panel keeps the status, device and
   resolution.
 - **The volume is remembered** between launches of the Mac app.
-- **Spanish.** The Mac and iPad apps and the Linux preview follow the system language (the Windows app too, when it ships); the
+- **Spanish.** The Mac and iPad apps and the Linux preview follow the system language (the Windows preview too); the
   console checklists have an official Spanish version that every platform shares. The command stays English.
 - **Accessibility**: VoiceOver names and values for every control and announcements for notices, the controls stay up
   while VoiceOver runs, the whole app works from the keyboard (a new Controls menu with M, the arrows, S and R for the
   resolution), Reduce Motion replaces the animations with fades, and muted text gets more contrast with Increase
   Contrast.
-- **The Windows app** (not released yet): the Mac's launcher with the brand animations, the controls bar that fades
+- **The Windows preview is now the full app**, not yet tried on a real PC with a card: the Mac's launcher with the brand animations, the controls bar that fades
   while you play (volume, screenshot, resolution with Full-range colors, device, full screen), screenshots in
   Pictures\plugview, the No signal watch with the console checklists, a tray icon that opens plugview when a card is
   plugged in and can start it at login, Narrator and keyboard support. `plugview-app.exe` is the app; `plugview.exe`
@@ -255,7 +253,8 @@ First public release.
 - Capture runs at the highest scheduling priority and is marked latency-critical, which keeps App Nap
   and timer coalescing away from it.
 
-[Unreleased]: https://github.com/plugview/plugview/compare/v0.4.4...HEAD
+[Unreleased]: https://github.com/plugview/plugview/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/plugview/plugview/compare/v0.4.4...v0.5.0
 [0.4.4]: https://github.com/plugview/plugview/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/plugview/plugview/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/plugview/plugview/compare/v0.4.1...v0.4.2
