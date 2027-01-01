@@ -142,3 +142,6 @@ speakers (UGREEN 25773, 1080p60, iPhone as the source, 2026-12-31).
 Disconnects with the separate sound session: macOS was asked to re-detect the card (`USBDeviceReEnumerate`) 17 times, some 1.5 to
 3 seconds apart and 4 during a recording with the replay on. plugview came back every time in the same process, and each
 recording was saved up to the disconnect.
+
+With the screen locked, macOS stops taking frames from a session that shows a picture (`--measure`, which shows none, still gets
+60 fps). A recording that runs then gets no frames until the screen is unlocked, and one cannot start.

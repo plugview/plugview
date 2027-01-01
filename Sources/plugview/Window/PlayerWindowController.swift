@@ -93,6 +93,15 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
         fitContentHeight(toAspectRatio: ratio)
     }
 
+    /// Nobody can see the picture: the window is minimized or covered, or the screen is locked or asleep.
+    ///
+    /// The last two are asked for directly, because a window can still count as visible for a while after them.
+    var isPictureHidden: Bool {
+        if window?.occlusionState.contains(.visible) != true || CGDisplayIsAsleep(CGMainDisplayID()) != 0 { return true }
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
+    }
+
     /// Names the window after the device, e.g. "UGREEN 25773" with "1920×1080 @ 60 fps · audio from UGREEN 25773".
     func showLiveVideo(deviceName: String, details: String, width: Int, height: Int) {
         videoPixelSize = NSSize(width: width, height: height)

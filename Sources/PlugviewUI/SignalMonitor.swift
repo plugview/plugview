@@ -13,6 +13,10 @@ public final class SignalMonitor {
     public var reopen: (Int) async -> Void = { _ in }
     /// True while the app is starting a card itself (a mode or device change): no sample is expected then.
     public var isStarting: () -> Bool = { false }
+    /// True while nobody can see the picture: the screen is locked or asleep, or the window is minimized or covered.
+    ///
+    /// macOS then stops taking frames from the card, which is not a lost signal.
+    public var isHidden: () -> Bool = { false }
 
     private let capture: any SignalSource
     private let controls: ControlsModel
@@ -61,10 +65,14 @@ public final class SignalMonitor {
         controls.signalNotice = nil
     }
 
+    /// Counts the seconds without a frame, picture or sound from now.
+    private func restartClocks() {
+        lastFrame = .now
+        startedAt = .now
+    }
+
     private func startFresh() {
-        let now = ContinuousClock.now
-        lastFrame = now
-        startedAt = now
+        restartClocks()
         reopenAttempts = 0
         hasReadLuma = false
         hasSeenPicture = false
@@ -78,7 +86,11 @@ public final class SignalMonitor {
             let sample = await capture.sampleSignal()
             let audioLevel = hasAudio ? await capture.audioLevel() : nil
             guard !Task.isCancelled else { return }
-            if !isStarting() { await update(sample: sample, audioLevel: audioLevel) }
+            if isHidden() {
+                restartClocks()
+            } else if !isStarting() {
+                await update(sample: sample, audioLevel: audioLevel)
+            }
             do {
                 try await Task.sleep(for: Self.interval)
             } catch {

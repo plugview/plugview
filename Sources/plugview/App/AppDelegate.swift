@@ -80,6 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBar.openWindow = { [weak self] in self?.openWindow(isPlaying: true) }
         signalMonitor.reopen = { [weak self] attempt in await self?.reopenPlayingCard(attempt: attempt) }
         signalMonitor.isStarting = { [weak self] in self?.isAttaching ?? false }
+        signalMonitor.isHidden = { [weak self] in self?.windowController.isPictureHidden ?? false }
         menuBar.quit = { NSApp.terminate(nil) }
         if launchMode == .app {
             setUpCaptureTools()

@@ -6,6 +6,11 @@ All notable changes to plugview are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- With the screen locked or asleep, or the window hidden, the Mac app took the missing frames for a lost signal and reopened the
+  card every few seconds, which also cut a recording into pieces. It now waits until the picture can be seen again.
+
 ## [0.5.0] - 2026-12-31
 
 The Mac app gets much faster, records, replays, and has a real settings window. Recording, instant replay, looks and console
