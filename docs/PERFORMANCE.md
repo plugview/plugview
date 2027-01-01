@@ -103,3 +103,8 @@ resets the card to 20 fps, in the file and on screen, as enabling a connection d
 session's configuration, and every setting records at 60 fps. Against 0.4.4, 12 alternating `--measure` runs each:
 capture → app median 24.1 ms (0.4.4: 24.6 ms), 60.0 fps delivered. App CPU while playing: 6.0–6.5 % with or without a look
 (0.4.4: 7.2 %), 7.5 % with the record output attached, 12.3 % with the sound delay on.
+
+The encoders' bit rates were checked on moving 1080p60 video from the same card. The movie output needs the real frame rate
+next to the bit rate, or it plans for 30 fps (Small came out at 15 Mb/s instead of 8). Now: Small 8.0, High 24.7, Automatic
+23.7 Mb/s. Instant replay has a cap per second as well as an average, because busy scenes reached 35 Mb/s in memory: 11 to
+16 Mb/s now, never over 24. Every file had 60.00 fps with no gap over 16.7 ms.

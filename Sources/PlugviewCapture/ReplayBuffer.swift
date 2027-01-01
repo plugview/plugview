@@ -181,6 +181,9 @@ public final class ReplayBuffer: @unchecked Sendable {
             // A keyframe every second: a replay can start at most a second earlier than asked.
             VTSessionSetProperty(session, key: kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration, value: 1 as CFNumber)
             VTSessionSetProperty(session, key: kVTCompressionPropertyKey_AverageBitRate, value: bitRate as CFNumber)
+            // The average alone is met only over minutes: a busy scene went to 35 Mb/s, all of it kept in memory.
+            let bytesPerSecond = bitRate / 8 * 3 / 2
+            VTSessionSetProperty(session, key: kVTCompressionPropertyKey_DataRateLimits, value: [bytesPerSecond, 1] as CFArray)
             VTCompressionSessionPrepareToEncodeFrames(session)
             return session
         }

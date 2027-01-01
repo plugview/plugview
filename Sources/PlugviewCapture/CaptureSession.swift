@@ -221,7 +221,9 @@
         private func attachRecorder(quality: RecordingQuality, mode: VideoMode) {
             guard session.canAddOutput(recorder.output) else { return }
             session.addOutput(recorder.output)
-            if let bitRate = quality.bitRate(width: mode.width, height: mode.height, frameRate: mode.maxFrameRate) { recorder.setBitRate(bitRate) }
+            if let bitRate = quality.bitRate(width: mode.width, height: mode.height, frameRate: mode.maxFrameRate) {
+                recorder.setBitRate(bitRate, frameRate: mode.maxFrameRate)
+            }
         }
 
         private func setReplayTaps(isOn: Bool) {

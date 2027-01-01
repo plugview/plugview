@@ -118,10 +118,17 @@ final class MovieRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
         ///
         /// Call only while the session is being configured, before it runs: changing the encoder of a running session
         /// makes macOS reset the card to its default frame rate (20 fps on a UGREEN 25773), on screen too.
-        func setBitRate(_ bitRate: Int) {
+        func setBitRate(_ bitRate: Int, frameRate: Double) {
             guard let video = output.connection(with: .video) else { return }
             output.setOutputSettings(
-                [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: bitRate]], for: video)
+                [
+                    AVVideoCodecKey: AVVideoCodecType.hevc,
+                    AVVideoCompressionPropertiesKey: [
+                        AVVideoAverageBitRateKey: bitRate,
+                        // Without it the encoder plans for 30 fps and spends twice the bit rate on a 60 fps card.
+                        AVVideoExpectedSourceFrameRateKey: Int(frameRate.rounded()),
+                    ],
+                ], for: video)
         }
     #endif
 
