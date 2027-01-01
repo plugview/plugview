@@ -113,3 +113,28 @@ Longer checks on the same card (2026-12-31): a 7-minute recording with a 60-seco
 memory stayed at 252 to 260 MB. The sound delay held 100 ms for 70 seconds and 300 ms for 30 seconds of card audio without
 a skipped or missing buffer after the start. Known limit: entering or leaving full screen during a recording loses 0.1 to
 0.2 seconds of it while macOS animates; the mini player loses nothing.
+
+### Card to screen and card to speakers
+
+`--measure` stops when a frame reaches the app. These numbers go to the end of plugview's own work: a second reader of the
+card compared each frame with plugview's window as macOS displayed it, and the card's sound with what the app handed to the
+speakers (UGREEN 25773, 1080p60, iPhone as the source, 2026-12-31).
+
+| | 0.4.4 | Now |
+| --- | --- | --- |
+| Frame on screen, after it arrives from the card | 100 to 115 ms | 5 to 15 ms |
+| Sound out of the app, after the card captured it | about 124 ms | 27 to 33 ms |
+
+- **Cause.** With the picture and `AVCaptureAudioPreviewOutput` in one session, macOS holds the picture back to meet its own
+  slow sound output. Without sound the old build showed frames in 5 to 10 ms.
+- **Fix.** The sound has its own session and `CardSoundPlayer`: an `AVAudioEngine` with 10 ms waiting. Its speed changes by at
+  most 0.4 % to follow the card's clock, so nothing is skipped; the wait settled at 10.0 ms with no hole. Right after a start
+  up to 60 ms can wait, which the speed change removes within about 15 seconds.
+- **Unchanged** with the recorder and the replay attached (10 to 15 ms, 27.5 ms). A delay of 200 ms chosen in Settings measured
+  229.5 ms.
+- **Sharp pixels.** The preview layer smooths what it enlarges whatever its `magnificationFilter` says, so this option shows
+  the card's buffers in a plain layer: every 2×2 block at 720p on a 1440p screen is one color, and frames still reach the screen
+  in 10 ms.
+- **Not measured:** the card's own delay before USB, the source's, and the display's and speakers' after plugview.
+- **Memory** grows about 2 MB a minute while playing, in 0.4.4 too: macOS's capture thread keeps strings for every frame it
+  registers for display. A restart of plugview frees it.

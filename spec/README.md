@@ -193,9 +193,11 @@ like the English ones):
   in). Never require "Listen to this device" or a monitoring setting. Shared mode only, never exclusive.
 - **Hold the delay.** The card's clock and the speakers' clock differ by up to a few hundred ppm, so a fixed buffer
   slowly fills (sound lags the picture) or drains (crackles). Each port keeps the buffer at a small target with a
-  rate correction of at most 1000 ppm, drops to the target after a stall, and refills after an underrun. macOS
-  (`AVCaptureAudioPreviewOutput`) and PipeWire (adaptive resampling) do this themselves; Windows uses
-  `AudioDriftController`.
+  rate correction of at most 1000 ppm, drops to the target after a stall, and refills after an underrun. PipeWire
+  does this itself (adaptive resampling); Windows uses `AudioDriftController`; the Mac uses `SoundQueue`, which may
+  correct up to 4000 ppm (7 cents) to shed what piles up at a start instead of dropping it.
+- **Never let the sound hold the picture back.** On the Mac, sound and picture in one capture session cost the picture
+  about 95 ms (`docs/PERFORMANCE.md`); they run in separate sessions.
 - **Card quirks** (`card-quirks.json`) apply only where the system does not already fix them: the MS2109's
   96 kHz mono is read as 48 kHz stereo on Windows; Linux 5.9+ fixes it in the kernel. Whether macOS needs it is
   checked in the hardware test plan.

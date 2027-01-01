@@ -29,10 +29,10 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
     private let controls: ControlsModel
 
     init(
-        session: AVCaptureSession, launcher: LauncherModel, controls: ControlsModel, onCommand: @escaping (PlayerCommand) -> Void,
+        capture: CaptureSession, launcher: LauncherModel, controls: ControlsModel, onCommand: @escaping (PlayerCommand) -> Void,
         onClose: @escaping () -> Void
     ) {
-        playerView = PlayerView(session: session, launcher: launcher, controls: controls, onCommand: onCommand)
+        playerView = PlayerView(capture: capture, launcher: launcher, controls: controls, onCommand: onCommand)
         self.onClose = onClose
         self.controls = controls
         let window = NSWindow(
@@ -353,6 +353,8 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
 /// Live video with the launcher and the controls on top, and the key shortcuts.
 private final class PlayerView: NSView {
     private let previewLayer: AVCaptureVideoPreviewLayer
+    private let capture: CaptureSession
+    private let sharpPicture = SharpPicture()
     private let lookLayer = PictureLookLayer()
     private let launcherView: NSHostingView<LauncherView>
     private let controlsView: ControlsHostingView
@@ -366,8 +368,9 @@ private final class PlayerView: NSView {
     var onMouseExit: () -> Void = {}
     var onToggleFullScreen: () -> Void = {}
 
-    init(session: AVCaptureSession, launcher: LauncherModel, controls: ControlsModel, onCommand: @escaping (PlayerCommand) -> Void) {
-        previewLayer = AVCaptureVideoPreviewLayer(session: session)
+    init(capture: CaptureSession, launcher: LauncherModel, controls: ControlsModel, onCommand: @escaping (PlayerCommand) -> Void) {
+        self.capture = capture
+        previewLayer = AVCaptureVideoPreviewLayer(session: capture.session)
         previewLayer.videoGravity = .resizeAspect
         previewLayer.backgroundColor = NSColor.black.cgColor
         launcherView = NSHostingView(rootView: LauncherView(model: launcher))
@@ -418,6 +421,7 @@ private final class PlayerView: NSView {
         let layer = CALayer()
         layer.backgroundColor = NSColor.black.cgColor
         layer.addSublayer(previewLayer)
+        layer.addSublayer(sharpPicture.layer)
         layer.addSublayer(lookLayer)
         return layer
     }
@@ -429,7 +433,11 @@ private final class PlayerView: NSView {
             // A shape squeezes the whole picture into it, or fills it and cuts off the rest.
             previewLayer.videoGravity = !isShaped ? .resizeAspect : setup.cropsToShape ? .resizeAspectFill : .resize
             previewLayer.masksToBounds = isShaped && setup.cropsToShape
-            previewLayer.magnificationFilter = setup.usesWholePixels ? .nearest : .linear
+            if setup.usesWholePixels != oldValue.usesWholePixels {
+                sharpPicture.clear()
+                let sharpPicture = sharpPicture
+                if setup.usesWholePixels { capture.setFrameDisplay { sharpPicture.show($0) } } else { capture.setFrameDisplay(nil) }
+            }
             needsLayout = true
         }
     }
@@ -470,6 +478,7 @@ private final class PlayerView: NSView {
         if isVisible {
             // Also undoes a fade-out still running (the card unplugged right after it started playing): its
             // completion then sees alpha 1 and leaves the launcher up, instead of hiding it over a black window.
+            sharpPicture.clear()
             launcherView.alphaValue = 1
             launcherView.isHidden = false
             return
@@ -519,7 +528,7 @@ private final class PlayerView: NSView {
     }
 
     func setExpandsLimitedRange(_ isOn: Bool) {
-        previewLayer.filters = isOn ? [Self.rangeExpansionFilter].compactMap { $0 } : nil
+        for layer in [previewLayer, sharpPicture.layer] { layer.filters = isOn ? [Self.rangeExpansionFilter].compactMap { $0 } : nil }
     }
 
     private static let rangeExpansionFilter: CIFilter? = CIFilter(name: "CIColorMatrix", parameters: CaptureSession.limitedRangeExpansionParameters)
@@ -531,6 +540,9 @@ private final class PlayerView: NSView {
         let pictureFrame = pictureFrame
         // The card's own shape keeps the whole view, exactly as without any of this.
         previewLayer.frame = setup.aspect.ratio == nil && !setup.usesWholePixels ? bounds : pictureFrame
+        sharpPicture.layer.frame = previewLayer.frame
+        sharpPicture.layer.contentsGravity = previewLayer.videoGravity == .resizeAspectFill ? .resizeAspectFill : .resize
+        sharpPicture.layer.isHidden = !setup.usesWholePixels
         lookLayer.show(setup.look, strength: setup.lookStrength, in: pictureFrame, scale: window?.backingScaleFactor ?? 1)
         CATransaction.commit()
         launcherView.frame = bounds

@@ -2,17 +2,18 @@
     import AVFoundation
     import PlugviewCore
 
-    /// The card's audio samples on the Mac, for instant replay and delayed sound; normal playback never passes through
-    /// plugview.
+    /// The card's audio samples on the Mac: one tap plays them, another hands them to the instant replay while that is on.
     ///
-    /// Attached only while one of them is on. `@unchecked Sendable`: everything changes and is read only on `queue`.
+    /// `@unchecked Sendable`: everything changes and is read only on `queue`.
     final class CardAudioTap: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate, @unchecked Sendable {
         let output = AVCaptureAudioDataOutput()
         private let queue = DispatchQueue(label: "plugview.card-audio", qos: .userInteractive)
         private var replay: ReplayBuffer?
-        private let delayedPlayer = DelayedAudioPlayer()
+        /// `nil` for a tap that only feeds the replay.
+        private let player: CardSoundPlayer?
 
-        override init() {
+        init(playsSound: Bool) {
+            player = playsSound ? CardSoundPlayer() : nil
             super.init()
             output.setSampleBufferDelegate(self, queue: queue)
         }
@@ -21,19 +22,23 @@
             queue.async { self.replay = replay }
         }
 
-        /// Plays the sound this much later; 0 leaves playback to the capture session.
+        /// Plays the sound this much later than it could.
         func setDelay(ms: Int) {
-            queue.async { self.delayedPlayer.setDelay(ms: ms) }
+            queue.async { self.player?.setDelay(ms: ms) }
         }
 
         func setVolume(_ volume: Float) {
-            queue.async { self.delayedPlayer.setVolume(volume) }
+            queue.async { self.player?.setVolume(volume) }
+        }
+
+        func stop() {
+            queue.async { self.player?.stop() }
         }
 
         func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
             guard let pcm = PCMConversion.pcmBuffer(from: sampleBuffer) else { return }
             replay?.appendAudio(pcm, at: sampleBuffer.presentationTimeStamp)
-            delayedPlayer.play(pcm)
+            player?.play(pcm)
         }
     }
 #endif

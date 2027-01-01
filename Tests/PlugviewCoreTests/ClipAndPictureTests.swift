@@ -57,33 +57,49 @@ import Testing
         #expect(ConsoleProfile.normalizedName(String(repeating: "a", count: 99))?.count == ConsoleProfile.maxNameLength)
     }
 
-    /// Two hours of sound from a card whose clock runs 300 ppm fast or slow stays near the chosen delay.
-    ///
-    /// A buffer counts as waiting until all of it has played, as the audio engine reports it.
-    @Test(arguments: [0.9997, 1, 1.0003], [10, 100, 300]) func delayedSoundHoldsItsDelayAgainstDrift(playbackRate: Double, delayMs: Int) {
-        let queue = DelayQueue(delayMs: delayMs, sampleRate: 48_000)
-        let bufferFrames = 512
-        let target = Double(delayMs) * 48
+    /// Two hours of sound from a card whose clock runs fast or slow: the wait stays near its target, without one skipped
+    /// buffer or hole, even with buffers arriving up to 4 ms late.
+    @Test(arguments: [0.9997, 1, 1.0003], [0, 100, 300]) func soundKeepsItsWaitAgainstDrift(cardSpeed: Double, delayMs: Int) {
+        var queue = SoundQueue(delayMs: delayMs, sampleRate: 48_000)
+        let bufferFrames = 512.0
+        let target = Double(queue.targetFrames)
+        var random = SystemRandomNumberGenerator()
         var waiting = 0.0
-        var skips = 0
-        var gaps = 0
-        for index in 0..<(2 * 3600 * 48_000 / bufferFrames) {
-            waiting = max(0, waiting - Double(bufferFrames) * playbackRate)
-            let counted = Int((waiting / Double(bufferFrames)).rounded(.up)) * bufferFrames
-            switch queue.next(queuedFrames: counted, bufferFrames: bufferFrames) {
-            case .play: waiting += Double(bufferFrames)
-            case .playAfterSilence(let count):
-                waiting += Double((count + 1) * bufferFrames)
-                if index > 0 { gaps += 1 }
-            case .skip: skips += 1
+        var rate = 1.0
+        var lateness = 0.0
+        for index in 0..<(2 * 3600 * 48_000 / 512) {
+            let nextLateness = Double.random(in: 0...192, using: &random)
+            waiting -= (bufferFrames / cardSpeed + nextLateness - lateness) * rate
+            lateness = nextLateness
+            switch queue.next(waitingFrames: Int(waiting)) {
+            case .play(let newRate):
+                rate = newRate
+                waiting += bufferFrames
+            case .playAfterSilence(let frames):
+                if index > 0 {
+                    Issue.record("a hole at buffer \(index)")
+                    return
+                }
+                waiting = Double(frames) + bufferFrames
+            case .skip:
+                Issue.record("a skipped buffer at \(index)")
+                return
             }
-            if waiting > target + 0.06 * 48_000 {
-                Issue.record("\(waiting / 48) ms waiting at buffer \(index)")
+            if index > 2_000, abs(waiting - bufferFrames - target) > 6 * 48 {
+                Issue.record("\((waiting - bufferFrames) / 48) ms waiting at buffer \(index)")
                 return
             }
         }
-        // 300 ppm over two hours is about 2.2 s: one short correction every half minute at worst.
-        #expect(skips < 250)
-        #expect(gaps < 250)
+    }
+
+    @Test func soundSkipsOnlyWhenFarTooMuchWaits() {
+        var queue = SoundQueue(delayMs: 0, sampleRate: 48_000)
+        #expect(queue.next(waitingFrames: 0) == .playAfterSilence(frameCount: 480))
+        #expect(queue.next(waitingFrames: 480 + 80 * 48) == .skip)
+        guard case .play(let rate) = queue.next(waitingFrames: 480 + 50 * 48) else {
+            Issue.record("expected to play")
+            return
+        }
+        #expect(rate > 1 && rate <= 1.004)
     }
 }

@@ -20,6 +20,12 @@ All notable changes to plugview are listed here. The format follows
   sound takes the same path as before.
 - Looks and profiles are a preview of plugview Pro, free for now, like recording and replay.
 
+### Changed
+
+- **Much less delay on the Mac.** The picture reaches the screen about 95 ms sooner and the sound comes out about 90 ms sooner
+  (measured on a UGREEN 25773; see `docs/PERFORMANCE.md`). macOS was holding the picture back to wait for its own slow sound
+  output; plugview now plays the sound itself, apart from the picture.
+
 ## [0.5.0] - not released yet
 
 ### Added

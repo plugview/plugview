@@ -25,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var menuBarController: MenuBarController?
     lazy var signalMonitor = SignalMonitor(capture: capture, controls: controls)
     lazy var windowController = PlayerWindowController(
-        session: capture.session, launcher: launcher, controls: controls,
+        capture: capture, launcher: launcher, controls: controls,
         onCommand: { [weak self] command in self?.perform(command) },
         onClose: { [weak self] in self?.windowDidClose() }
     )
@@ -48,7 +48,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var attachedRecordingQuality: RecordingQuality?
     var isRecorderAttached: Bool { attachedRecordingQuality != nil }
     var isReplayAttached = false
-    var isAudioDelayAttached = false
     var settingsWindow: ToolWindow?
     var clipsWindow: ToolWindow?
     let clips = ClipsModel()
@@ -297,7 +296,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 recordingQuality: recordingQuality, keepsReplay: keepsReplay, audioDelayMs: audioDelayMs)
             attachedRecordingQuality = recordingQuality
             isReplayAttached = keepsReplay
-            isAudioDelayAttached = audioDelayMs > 0
             attachedDeviceIDs = Set([video.uniqueID, audio?.uniqueID].compactMap { $0 })
             hasReportedWaiting = false
             diagnostics.record("started \(activeCapture.videoName) · \(activeCapture.mode.summary), audio \(activeCapture.audioName ?? "none")")
@@ -447,20 +445,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     Task { await self.attachIfPossible() }
                 }
             },
-            // e.g. after the Mac wakes from sleep; a fresh start usually recovers.
-            center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: capture.session, queue: .main) { [weak self] notification in
-                let message = (notification.userInfo?[AVCaptureSessionErrorKey] as? NSError)?.localizedDescription ?? "unknown error"
-                MainActor.assumeIsolated {
-                    // An unplugged card's session reports errors after it was already detached; nothing to restart.
-                    guard let self else { return }
-                    self.diagnostics.recordError("session runtime error: \(message)")
-                    guard !self.attachedDeviceIDs.isEmpty else { return }
-                    printError("capture stopped: \(message). Restarting…")
-                    self.detach(reason: "Capture stopped. Restarting…")
-                    Task { await self.attachIfPossible() }
-                }
-            },
         ]
+        // e.g. after the Mac wakes from sleep; a fresh start usually recovers.
+        for session in [capture.session, capture.soundSession] {
+            notificationObservers.append(
+                center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: .main) { [weak self] notification in
+                    let message = (notification.userInfo?[AVCaptureSessionErrorKey] as? NSError)?.localizedDescription ?? "unknown error"
+                    MainActor.assumeIsolated {
+                        // An unplugged card's session reports errors after it was already detached; nothing to restart.
+                        guard let self else { return }
+                        self.diagnostics.recordError("session runtime error: \(message)")
+                        guard !self.attachedDeviceIDs.isEmpty else { return }
+                        printError("capture stopped: \(message). Restarting…")
+                        self.detach(reason: "Capture stopped. Restarting…")
+                        Task { await self.attachIfPossible() }
+                    }
+                })
+        }
     }
 
     /// "UGREEN 25773 (video)" for the log; the notification's object is the device.

@@ -30,6 +30,8 @@ final class FrameGrabber: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
     private var grabCount = 0
     /// Sees every frame while set (instant replay); `nil` leaves the display path exactly as without it.
     private var frameTap: (@Sendable (CMSampleBuffer) -> Void)?
+    /// Shows every frame while set (sharp pixels), for what the preview layer cannot do.
+    private var frameDisplay: (@Sendable (CVPixelBuffer) -> Void)?
 
     override init() {
         super.init()
@@ -96,7 +98,13 @@ final class FrameGrabber: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
         queue.async { self.frameTap = tap }
     }
 
+    /// Hands every frame's image to `display` from now on, or stops when `nil`.
+    func setFrameDisplay(_ display: (@Sendable (CVPixelBuffer) -> Void)?) {
+        queue.async { self.frameDisplay = display }
+    }
+
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        if let frameDisplay, let image = sampleBuffer.imageBuffer { frameDisplay(image) }
         frameTap?(sampleBuffer)
         // Most frames: nobody asked, drop it at once.
         guard !waiters.isEmpty else { return }
