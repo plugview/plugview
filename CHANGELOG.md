@@ -14,6 +14,7 @@ All notable changes to plugview are listed here. The format follows
 
 ### Fixed
 
+- Copy, paste, cut, undo and select all now work in the app's text boxes; the Mac app had no Edit menu.
 - With the screen locked or asleep, or the window hidden, the Mac app took the missing frames for a lost signal and reopened the
   card every few seconds, which also cut a recording into pieces. It now waits until the picture can be seen again.
 

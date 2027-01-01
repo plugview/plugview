@@ -1,7 +1,7 @@
 import AppKit
 import PlugviewUI
 
-/// The app's menu bar: About, Settings and updates (app launch only), Hide, Quit, Toggle Full Screen, the video's key
+/// The app's menu bar: About, Settings, updates and Edit (app launch only), Hide, Quit, Toggle Full Screen, the video's key
 /// shortcuts, recording and replay (app launch only), Minimize, Zoom.
 @MainActor
 func makeMainMenu(hasMenuBarItem: Bool) -> NSMenu {
@@ -16,6 +16,16 @@ func makeMainMenu(hasMenuBarItem: Bool) -> NSMenu {
     appMenu.addItem(.separator())
     appMenu.addItem(withTitle: localized("Hide plugview"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
     appMenu.addItem(withTitle: localized("Quit plugview"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+
+    // Without these items ⌘V and the rest do nothing in the license key and profile name fields.
+    let editMenu = NSMenu(title: localized("Edit"))
+    editMenu.addItem(withTitle: localized("Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+    editMenu.addItem(withTitle: localized("Redo"), action: Selector(("redo:")), keyEquivalent: "Z")
+    editMenu.addItem(.separator())
+    editMenu.addItem(withTitle: localized("Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+    editMenu.addItem(withTitle: localized("Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+    editMenu.addItem(withTitle: localized("Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+    editMenu.addItem(withTitle: localized("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
 
     let viewMenu = NSMenu(title: localized("View"))
     let fullScreenItem = viewMenu.addItem(withTitle: localized("Toggle Full Screen"), action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
@@ -64,7 +74,7 @@ func makeMainMenu(hasMenuBarItem: Bool) -> NSMenu {
     NSApp.windowsMenu = windowMenu
 
     let mainMenu = NSMenu()
-    for submenu in [appMenu, viewMenu, controlsMenu, windowMenu] {
+    for submenu in [appMenu] + (hasMenuBarItem ? [editMenu] : []) + [viewMenu, controlsMenu, windowMenu] {
         mainMenu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = submenu
     }
     return mainMenu

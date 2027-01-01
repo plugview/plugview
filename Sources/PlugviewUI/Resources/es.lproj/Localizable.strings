@@ -381,3 +381,12 @@
 "WHAT PRO ADDS" = "QUÉ AGREGA PRO";
 "https://plugview.app/license/" = "https://plugview.app/es/licencia/";
 "https://plugview.app/pro/" = "https://plugview.app/es/pro/";
+
+/* Edit menu */
+"Copy" = "Copiar";
+"Cut" = "Cortar";
+"Edit" = "Edición";
+"Paste" = "Pegar";
+"Redo" = "Rehacer";
+"Select All" = "Seleccionar todo";
+"Undo" = "Deshacer";
