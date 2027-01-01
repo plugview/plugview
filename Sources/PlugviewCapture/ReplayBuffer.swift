@@ -24,7 +24,13 @@ public enum ReplayError: Error, CustomStringConvertible {
 /// Opt-in because it encodes every frame. Video frames are handed to the hardware encoder at once and never held;
 /// audio is kept as copied PCM, so no capture buffer is retained. `@unchecked Sendable`: all state is behind `state`.
 public final class ReplayBuffer: @unchecked Sendable {
-    public let seconds: Double
+    /// How much is kept; it can change while frames arrive.
+    public var seconds: Double {
+        get { length.withLock { $0 } }
+        set { length.withLock { $0 = newValue } }
+    }
+
+    private let length: OSAllocatedUnfairLock<Double>
 
     private struct EncodedFrame {
         let sampleBuffer: CMSampleBuffer
@@ -41,12 +47,12 @@ public final class ReplayBuffer: @unchecked Sendable {
 
     private let state = OSAllocatedUnfairLock(uncheckedState: State())
 
-    /// Keeps a little more than a minute of 1080p60 at most even if timestamps misbehave.
-    private static let maxFrames = 60 * 75
+    /// Bounds memory even if timestamps misbehave: a little more than `seconds` at the fastest cards' 120 fps.
+    private static func maxFrames(keepingSeconds seconds: Double) -> Int { Int(seconds * 1.25) * 120 }
     private static let bitRate = 16_000_000
 
     public init(seconds: Double = 30) {
-        self.seconds = seconds
+        length = OSAllocatedUnfairLock(initialState: seconds)
     }
 
     deinit {
@@ -136,10 +142,11 @@ public final class ReplayBuffer: @unchecked Sendable {
         let attachments = CMSampleBufferGetSampleAttachmentsArray(encoded, createIfNecessary: false) as? [[CFString: Any]]
         let isKeyframe = !(attachments?.first?[kCMSampleAttachmentKey_NotSync] as? Bool ?? false)
         let frame = EncodedFrame(sampleBuffer: encoded, time: encoded.presentationTimeStamp.seconds, isKeyframe: isKeyframe)
+        let seconds = seconds
         state.withLockUnchecked { state in
             state.frames.append(frame)
             let drop = replayFramesToDrop(timestamps: state.frames.map(\.time), isKeyframe: state.frames.map(\.isKeyframe), keepingSeconds: seconds)
-            let overflow = max(0, state.frames.count - drop - Self.maxFrames)
+            let overflow = max(0, state.frames.count - drop - Self.maxFrames(keepingSeconds: seconds))
             state.frames.removeFirst(drop + overflow)
         }
     }

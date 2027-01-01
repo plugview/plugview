@@ -14,15 +14,20 @@ All notable changes to plugview are listed here. The format follows
   later play a UVC capture card through the same zero-copy preview layer as the Mac, with the controls bar, the
   signal watch, screenshots to Photos, picture shapes, a settings sheet and keyboard shortcuts. Recording to Photos
   and instant replay of the last 30 seconds are opt-in in Settings.
-- **Instant replay** in the Mac app: turn it on in View › Picture and Recording… and the controls get a replay button
-  that plays the last 30 seconds in a window, with Save to Movies. It encodes every frame in hardware while it is on,
+- **Instant replay** in the Mac app: turn it on in Settings › Recording and the controls get a replay button (⌘B) that
+  plays the last 15, 30 or 60 seconds in a window, where you can save it. It encodes every frame in hardware while it is on,
   so it is off by default and never touches the picture you play.
-- **Recording** in the Mac app: a record button in the controls (turn it on in the same settings) saves what you see
-  with the console's sound to `~/Movies/plugview`, and stops on its own before the disk fills up.
+- **Recording** in the Mac app: a record button in the controls (⌘R; turn it on in the same settings) saves the
+  card's picture and sound to `~/Movies/plugview` or a folder you choose, in the quality you choose, and stops on its
+  own before the disk fills up. Quitting during a recording finishes the file first. Recording and replay are a
+  preview of plugview Pro, free for now.
 - **Picture shapes**: 4:3 and 8:7 for retro consoles, 16:10 for the Steam Deck, or the card's own shape. The window
-  keeps the shape and full screen letterboxes it, still without copying frames.
-- **A settings window** for the picture and recording (View › Picture and Recording…, ⌘;, or the gear in the
-  controls), with the playing card's mode, format and sound.
+  keeps the shape and full screen letterboxes it, still without copying frames. The Mac remembers the shape for
+  each card, and can cut off the black side bars a console sends instead of squeezing the picture.
+- **One settings window** (⌘,, the gear in the controls, or the menu bar panel): General, Picture, Sound, Recording,
+  Shortcuts, Card and About. Every change is saved and applied at once. The menu bar panel keeps the status, device and
+  resolution.
+- **The volume is remembered** between launches of the Mac app.
 - **Spanish.** The Mac and iPad apps and the Linux preview follow the system language (the Windows app too, when it ships); the
   console checklists have an official Spanish version that every platform shares. The command stays English.
 - **Accessibility**: VoiceOver names and values for every control and announcements for notices, the controls stay up

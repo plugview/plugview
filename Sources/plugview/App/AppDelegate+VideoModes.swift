@@ -57,8 +57,9 @@ extension AppDelegate {
         }
     }
 
-    /// Fills the mode menu for the current device; only an app launch offers it.
+    /// Fills the mode menu and the picture shape for the current device; only an app launch offers it.
     func refreshModes() {
+        loadPictureOptions()
         guard launchMode == .app, let deviceID = currentDeviceID else {
             controls.modes = []
             return

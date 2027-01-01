@@ -14,6 +14,8 @@ struct AppSettings {
             Key.opensOnPlugIn: true,
             Key.keepsRunningInMenuBar: true,
             Key.checksForUpdates: true,
+            Key.volumePercent: 100,
+            Key.watchesSignal: true,
         ])
     }
 
@@ -43,10 +45,50 @@ struct AppSettings {
         nonmutating set { defaults.set(newValue, forKey: Key.lastUpdateCheck) }
     }
 
-    /// The shape the picture is shown in (app launches only).
-    var aspect: AspectPreset {
-        get { defaults.string(forKey: Key.aspect).flatMap(AspectPreset.init(rawValue:)) ?? .automatic }
-        nonmutating set { defaults.set(newValue.rawValue, forKey: Key.aspect) }
+    /// The app's volume; a terminal launch plays at `--volume`.
+    ///
+    /// Mute is not kept, so a launch is never silent by surprise.
+    var volumePercent: Int {
+        get { min(100, max(0, defaults.integer(forKey: Key.volumePercent))) }
+        nonmutating set { defaults.set(newValue, forKey: Key.volumePercent) }
+    }
+
+    var watchesSignal: Bool {
+        get { defaults.bool(forKey: Key.watchesSignal) }
+        nonmutating set { defaults.set(newValue, forKey: Key.watchesSignal) }
+    }
+
+    /// The shape a card's picture is shown in; without a device, or for one with no choice of its own, the shape for
+    /// every card.
+    func aspect(forDevice uniqueID: String?) -> AspectPreset {
+        let own = uniqueID.flatMap { defaults.dictionary(forKey: Key.aspects)?[$0] as? String }
+        return (own ?? defaults.string(forKey: Key.aspect)).flatMap(AspectPreset.init(rawValue:)) ?? .automatic
+    }
+
+    func setAspect(_ aspect: AspectPreset, forDevice uniqueID: String?) {
+        guard let uniqueID else {
+            defaults.set(aspect.rawValue, forKey: Key.aspect)
+            return
+        }
+        var aspects = defaults.dictionary(forKey: Key.aspects) ?? [:]
+        aspects[uniqueID] = aspect.rawValue
+        defaults.set(aspects, forKey: Key.aspects)
+    }
+
+    /// Whether the shape cuts off the console's side bars instead of squeezing the picture; kept like the shape.
+    func cropsToShape(forDevice uniqueID: String?) -> Bool {
+        let own = uniqueID.flatMap { defaults.dictionary(forKey: Key.cropsToShapes)?[$0] as? Bool }
+        return own ?? defaults.bool(forKey: Key.cropsToShape)
+    }
+
+    func setCropsToShape(_ isOn: Bool, forDevice uniqueID: String?) {
+        guard let uniqueID else {
+            defaults.set(isOn, forKey: Key.cropsToShape)
+            return
+        }
+        var values = defaults.dictionary(forKey: Key.cropsToShapes) ?? [:]
+        values[uniqueID] = isOn
+        defaults.set(values, forKey: Key.cropsToShapes)
     }
 
     /// The controls offer recording; the movie output is attached at start (opt-in).
@@ -55,10 +97,26 @@ struct AppSettings {
         nonmutating set { defaults.set(newValue, forKey: Key.allowsRecording) }
     }
 
-    /// Instant replay keeps the last 30 seconds; every frame is encoded while it is on (opt-in).
+    /// Instant replay keeps the last seconds; every frame is encoded while it is on (opt-in).
     var keepsReplay: Bool {
         get { defaults.bool(forKey: Key.keepsReplay) }
         nonmutating set { defaults.set(newValue, forKey: Key.keepsReplay) }
+    }
+
+    var replayLength: ReplayLength {
+        get { ReplayLength(rawValue: defaults.integer(forKey: Key.replayLength)) ?? .seconds30 }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Key.replayLength) }
+    }
+
+    var recordingQuality: RecordingQuality {
+        get { defaults.string(forKey: Key.recordingQuality).flatMap(RecordingQuality.init(rawValue:)) ?? .automatic }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Key.recordingQuality) }
+    }
+
+    /// The folder the user chose for recordings; `nil` means `~/Movies/plugview`.
+    var recordingDirectory: URL? {
+        get { defaults.string(forKey: Key.recordingDirectory).map { URL(filePath: $0, directoryHint: .isDirectory) } }
+        nonmutating set { defaults.set(newValue?.path, forKey: Key.recordingDirectory) }
     }
 
     /// The mode picked for a device; `nil` means automatic.
@@ -91,7 +149,15 @@ struct AppSettings {
         static let keepsRunningInMenuBar = "KeepsRunningInMenuBar"
         static let checksForUpdates = "ChecksForUpdates"
         static let lastUpdateCheck = "LastUpdateCheck"
+        static let volumePercent = "VolumePercent"
+        static let watchesSignal = "WatchesSignal"
         static let aspect = "AspectPreset"
+        static let aspects = "AspectPresets"
+        static let cropsToShape = "CropsToShape"
+        static let cropsToShapes = "CropsToShapes"
+        static let replayLength = "ReplaySeconds"
+        static let recordingQuality = "RecordingQuality"
+        static let recordingDirectory = "RecordingDirectory"
         static let allowsRecording = "AllowsRecording"
         static let keepsReplay = "KeepsReplay"
     }

@@ -71,7 +71,7 @@
 
         /// Moves a movie (a replay) into Photos, or into Files when Photos refuses it.
         public func saveMovie(_ url: URL) async -> RecordingOutcome {
-            await MovieRecorder.keep(url, stoppedForStorage: false)
+            await recorder.keepReplay(url)
         }
 
         public func stop() {

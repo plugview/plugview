@@ -1,14 +1,14 @@
 import AppKit
 import PlugviewUI
 
-/// The app's menu bar: About, Settings and updates (app launch only), Hide, Quit, Toggle Full Screen, picture and
-/// recording settings (app launch only), the video's key shortcuts, Minimize, Zoom.
+/// The app's menu bar: About, Settings and updates (app launch only), Hide, Quit, Toggle Full Screen, the video's key
+/// shortcuts, recording and replay (app launch only), Minimize, Zoom.
 @MainActor
 func makeMainMenu(hasMenuBarItem: Bool) -> NSMenu {
     let appMenu = NSMenu()
     appMenu.addItem(withTitle: localized("About plugview"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
     if hasMenuBarItem {
-        // AppDelegate handles both; the menu bar panel shows the settings and the update result.
+        // AppDelegate handles both, in the settings window.
         appMenu.addItem(withTitle: localized("Check for Updates…"), action: #selector(AppDelegate.checkForUpdates(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: localized("Settings…"), action: #selector(AppDelegate.showSettings(_:)), keyEquivalent: ",")
@@ -28,10 +28,6 @@ func makeMainMenu(hasMenuBarItem: Bool) -> NSMenu {
     viewMenu.addItem(.separator())
     let keepOnTopItem = viewMenu.addItem(withTitle: localized("Keep on Top"), action: #selector(PlayerWindowController.toggleKeepOnTop(_:)), keyEquivalent: "t")
     keepOnTopItem.keyEquivalentModifierMask = [.option, .command]
-    if hasMenuBarItem {
-        viewMenu.addItem(.separator())
-        viewMenu.addItem(withTitle: localized("Picture and Recording…"), action: #selector(AppDelegate.showPlayerSettings(_:)), keyEquivalent: ";")
-    }
 
     // The video's plain-key shortcuts, listed so they can be found; PlayerWindowController handles them.
     // U+F700 and U+F701 are NSUpArrowFunctionKey and NSDownArrowFunctionKey.
@@ -44,6 +40,12 @@ func makeMainMenu(hasMenuBarItem: Bool) -> NSMenu {
         (localized("Resolution…"), #selector(PlayerWindowController.showModePicker(_:)), "r"),
     ] {
         controlsMenu.addItem(withTitle: title, action: action, keyEquivalent: key).keyEquivalentModifierMask = []
+    }
+    if hasMenuBarItem {
+        // AppDelegate handles both; while one is off in Settings, its item opens Settings there.
+        controlsMenu.addItem(.separator())
+        controlsMenu.addItem(withTitle: localized("Record"), action: #selector(AppDelegate.toggleRecordingFromMenu(_:)), keyEquivalent: "r")
+        controlsMenu.addItem(withTitle: localized("Instant replay"), action: #selector(AppDelegate.showReplayFromMenu(_:)), keyEquivalent: "b")
     }
 
     let windowMenu = NSMenu(title: localized("Window"))

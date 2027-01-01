@@ -16,7 +16,7 @@ public enum UpdateStatus: Equatable, Sendable {
     case failed
 }
 
-/// What the menu bar panel shows besides the launcher and the controls: settings and the update check.
+/// What the menu bar panel and the settings window's General pane show: the app's own settings and the update check.
 ///
 /// Owned by the app delegate, which saves every change and acts on it.
 @MainActor
@@ -37,6 +37,7 @@ public final class MenuBarModel {
     public let version: String
 
     public var openWindow: () -> Void = {}
+    public var openSettings: () -> Void = {}
     public var setOpensOnPlugIn: (Bool) -> Void = { _ in }
     public var setKeepsRunningInMenuBar: (Bool) -> Void = { _ in }
     public var setLaunchesAtLogin: (Bool) -> Void = { _ in }

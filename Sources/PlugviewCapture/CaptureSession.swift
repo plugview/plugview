@@ -19,6 +19,7 @@
         private let recorder = MovieRecorder()
         private let replay = ReplayBuffer()
         private let replayAudio = ReplayAudioTap()
+        private var runningMode: VideoMode?
 
         public init() {}
 
@@ -47,11 +48,24 @@
             recorder.setFinishedHandler(handler)
         }
 
-        /// Records what is on screen, with the card's sound, into `~/Movies/plugview`.
-        public func startRecording() async throws {
+        /// Records the card's picture and sound into the recordings folder.
+        public func startRecording(quality: RecordingQuality) async throws {
             try await withCheckedThrowingContinuation { continuation in
-                queue.async { continuation.resume(with: Result { try self.recorder.start() }) }
+                queue.async {
+                    let bitRate = self.runningMode.flatMap { quality.bitRate(width: $0.width, height: $0.height, frameRate: $0.maxFrameRate) }
+                    continuation.resume(with: Result { try self.recorder.start(bitRate: bitRate) })
+                }
             }
+        }
+
+        /// Where the next recording or replay is saved; a recording in progress stays where it started.
+        public func setRecordingDirectory(_ directory: URL) {
+            recorder.directory = directory
+        }
+
+        /// How far back instant replay goes; takes effect at once.
+        public func setReplayLength(_ length: ReplayLength) {
+            replay.seconds = Double(length.rawValue)
         }
 
         public func stopRecording() {
@@ -65,9 +79,9 @@
             return url
         }
 
-        /// Moves a movie (a replay) into `~/Movies/plugview`.
+        /// Moves a movie (a replay) into the recordings folder.
         public func saveMovie(_ url: URL) async -> RecordingOutcome {
-            await MovieRecorder.keep(url, stoppedForStorage: false)
+            await recorder.keepReplay(url)
         }
 
         public static var moviesDirectory: URL { MovieRecorder.moviesDirectory }
@@ -129,6 +143,7 @@
 
             let frameRate = runningFrameRate(readBack: videoDevice.activeFrameRate, requested: requested.maxFrameRate)
             let running = VideoMode(width: requested.width, height: requested.height, maxFrameRate: frameRate, encoding: requested.encoding)
+            runningMode = running
             return ActiveCapture(videoName: videoDevice.localizedName, audioName: audioName, mode: running)
         }
 

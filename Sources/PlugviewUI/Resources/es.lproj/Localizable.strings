@@ -53,7 +53,6 @@
 "Screenshot" = "Captura de pantalla";
 "Screenshot (S)" = "Captura de pantalla (S)";
 "Instant replay" = "Repetición instantánea";
-"Replay the last 30 seconds" = "Repetir los últimos 30 segundos";
 "Record" = "Grabar";
 "Stop recording" = "Detener grabación";
 "Recording time" = "Tiempo de grabación";
@@ -102,8 +101,6 @@
 "No replay: %@" = "Sin repetición: %@";
 "Could not save the replay" = "No se pudo guardar la repetición";
 "Disk almost full: recording saved" = "Disco casi lleno: grabación guardada";
-"Recording saved to Movies" = "Grabación guardada en Películas";
-"Replay saved to Movies" = "Repetición guardada en Películas";
 "Recording saved to Photos" = "Grabación guardada en Fotos";
 "Replay saved to Photos" = "Repetición guardada en Fotos";
 "iPad almost full: recording saved to Photos" = "iPad casi lleno: grabación guardada en Fotos";
@@ -127,7 +124,6 @@
 "RECORDING" = "GRABACIÓN";
 "Record button" = "Botón de grabar";
 "Adds a record button to the controls. Videos go to %@ with the card's sound. Off keeps the picture path as light as possible." = "Agrega un botón de grabar a los controles. Los videos van a %@ con el sonido de la capturadora. Desactivado, la imagen sigue el camino más ligero posible.";
-"Keeps the last 30 seconds so you can watch or save a moment after it happens. Encodes every frame while on, which uses more battery." = "Guarda los últimos 30 segundos para que veas o guardes un momento después de que pasa. Mientras está activada codifica cada cuadro y gasta más batería.";
 "CARD" = "CAPTURADORA";
 "Card" = "Capturadora";
 "Mode" = "Modo";
@@ -154,7 +150,6 @@
 
 /* Instant replay */
 "INSTANT REPLAY" = "REPETICIÓN INSTANTÁNEA";
-"Last 30 seconds" = "Últimos 30 segundos";
 "Saving…" = "Guardando…";
 "Save to %@" = "Guardar en %@";
 "Photos" = "Fotos";
@@ -219,7 +214,6 @@
 "Zoom In" = "Acercar";
 "Zoom Out" = "Alejar";
 "Keep on Top" = "Mantener al frente";
-"Picture and Recording…" = "Imagen y grabación…";
 "Window" = "Ventana";
 "Minimize" = "Minimizar";
 "Zoom" = "Zoom";
@@ -252,3 +246,48 @@
 
 "plugview closed unexpectedly after %@" = "plugview se cerró inesperadamente después de %@";
 "Details" = "Detalles";
+
+/* Mac settings window, recording and replay options */
+"Replay the last %lld seconds" = "Repetir los últimos %lld segundos";
+"Last %lld seconds" = "Últimos %lld segundos";
+"Keeps the last %lld seconds so you can watch or save a moment after it happens. Encodes every frame while on, which uses more battery." = "Guarda los últimos %lld segundos para que veas o guardes un momento después de que pasa. Mientras está activada codifica cada cuadro y gasta más batería.";
+"Recording saved" = "Grabación guardada";
+"Replay saved" = "Repetición guardada";
+"Instant replay (⌘B)" = "Repetición instantánea (⌘B)";
+"Record (⌘R)" = "Grabar (⌘R)";
+"Stop recording (⌘R)" = "Detener grabación (⌘R)";
+"Cut off black side bars" = "Recortar las barras negras laterales";
+"For a console that already sends black bars around its picture. Off, the whole picture is squeezed into the shape." = "Para una consola que ya envía barras negras alrededor de su imagen. Desactivado, toda la imagen se comprime en la forma.";
+"Pro preview: free for now" = "Adelanto de Pro: gratis por ahora";
+"General" = "General";
+"Picture" = "Imagen";
+"Recording" = "Grabación";
+"Shortcuts" = "Atajos";
+"About" = "Acerca de";
+"Waits in the menu bar until you need it." = "Espera en la barra de menús hasta que lo necesites.";
+"Asks plugview.app for the latest version." = "Consulta la última versión en plugview.app.";
+"No card is connected: this shape is for every card without its own." = "No hay una capturadora conectada: esta forma es para todas las que no tengan una propia.";
+"plugview remembers these for each card." = "plugview recuerda estas opciones para cada capturadora.";
+"SOUND" = "SONIDO";
+"Only plugview's volume, remembered between launches." = "Solo el volumen de plugview; se recuerda al volver a abrir.";
+"Until you turn it off or quit." = "Hasta que lo desactives o salgas.";
+"macOS treats the card's sound as a microphone." = "macOS trata el sonido de la capturadora como un micrófono.";
+"OPTIONS" = "OPCIONES";
+"Replay length" = "Duración de la repetición";
+"%lld s" = "%lld s";
+"Video quality" = "Calidad del video";
+"Save to" = "Guardar en";
+"Choose…" = "Elegir…";
+"Choose" = "Elegir";
+"Show the recordings folder" = "Mostrar la carpeta de grabaciones";
+"Choose the recordings folder" = "Elegir la carpeta de grabaciones";
+"Turning recording or replay on or off restarts the picture for a moment. During a recording, it waits until you stop." = "Activar o desactivar la grabación o la repetición reinicia la imagen un momento. Durante una grabación, espera a que la detengas.";
+"SHORTCUTS" = "ATAJOS";
+"No card is playing." = "No se está reproduciendo ninguna capturadora.";
+"HELP" = "AYUDA";
+"High" = "Alta";
+"Small" = "Ligera";
+"macOS chooses." = "macOS decide.";
+"About 180 MB a minute at 1080p60." = "Unos 180 MB por minuto a 1080p60.";
+"About 60 MB a minute at 1080p60." = "Unos 60 MB por minuto a 1080p60.";
+"the recordings folder is not available" = "la carpeta de grabaciones no está disponible";

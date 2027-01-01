@@ -1,7 +1,7 @@
 import PlugviewCore
 import SwiftUI
 
-/// The panel under the menu bar icon: what plugview is doing, the video choices, settings, and updates.
+/// The panel under the menu bar icon: what plugview is doing, the video choices, a new version, and the way to Settings.
 public struct MenuBarView: View {
     private let launcher: LauncherModel
     private let controls: ControlsModel
@@ -18,8 +18,7 @@ public struct MenuBarView: View {
             header
             StatusCard(launcher: launcher, menuBar: menuBar)
             if !controls.modes.isEmpty || controls.devices.count > 1 { videoSection }
-            generalSection
-            updatesSection
+            if hasUpdateNews { Section(title: localized("UPDATES")) { UpdateRow(menuBar: menuBar) } }
             footer
         }
         .padding(16)
@@ -58,79 +57,22 @@ public struct MenuBarView: View {
         controls.devices.first { $0.uniqueID == controls.playingDeviceID }?.name ?? controls.devices.first?.name ?? localized("None")
     }
 
-    private var generalSection: some View {
-        Section(title: localized("GENERAL")) {
-            SettingToggle(
-                title: localized("Open when a card is plugged in"), isOn: menuBar.opensOnPlugIn, onChange: menuBar.setOpensOnPlugIn,
-                help: localized("Needs plugview in the menu bar: keep it running, or launch it at login."))
-            SettingToggle(
-                title: localized("Stay in the menu bar when closed"), isOn: menuBar.keepsRunningInMenuBar,
-                onChange: menuBar.setKeepsRunningInMenuBar, help: localized("Closing the window releases the card; plugview keeps watching for it here."))
-            if menuBar.canLaunchAtLogin {
-                SettingToggle(title: localized("Launch at login"), isOn: menuBar.launchesAtLogin, onChange: menuBar.setLaunchesAtLogin, help: nil)
-                if let note = menuBar.launchAtLoginNote {
-                    Text(note).font(BrandFonts.sans(11)).foregroundStyle(Palette.signal).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-    }
-
-    private var updatesSection: some View {
-        Section(title: localized("UPDATES")) {
-            SettingToggle(title: localized("Check for updates daily"), isOn: menuBar.checksForUpdates, onChange: menuBar.setChecksForUpdates, help: nil)
-            HStack {
-                updateText
-                Spacer()
-                updateAction
-            }
-        }
-    }
-
-    @ViewBuilder private var updateText: some View {
+    /// The panel mentions updates only when there is one; checking by hand is in Settings.
+    private var hasUpdateNews: Bool {
         switch menuBar.updateStatus {
-        case .notChecked: Text(localized("Not checked yet")).foregroundStyle(Palette.muted)
-        case .checking: Text(localized("Checking…")).foregroundStyle(Palette.muted)
-        case .upToDate: Label(localized("Up to date"), systemImage: "checkmark.circle").foregroundStyle(Palette.ok)
-        case .available(let version, _, let canInstall):
-            VStack(alignment: .leading, spacing: 2) {
-                Text(localized("\(version) is available")).foregroundStyle(Palette.signal)
-                // Until plugview is signed with a Developer ID, macOS sees every build as a new app.
-                if canInstall { Text(localized("macOS asks for camera access again after it")).font(BrandFonts.sans(11)).foregroundStyle(Palette.muted) }
-            }
-        case .installing(let version, let progress):
-            Text(progress < 1 ? localized("Downloading \(version)… \(Int((progress * 100).rounded()))%") : localized("Installing \(version)…")).foregroundStyle(
-                Palette.muted
-            )
-            .monospacedDigit()
-        case .installFailed(_, _, let reason): Text(localized("Could not install: \(localized(english: reason))")).foregroundStyle(Palette.tally).lineLimit(2)
-        case .failed: Text(localized("Could not check")).foregroundStyle(Palette.tally)
-        }
-    }
-
-    @ViewBuilder private var updateAction: some View {
-        switch menuBar.updateStatus {
-        case .available(_, _, true):
-            Button(localized("Install and relaunch"), action: menuBar.installUpdate).buttonStyle(PanelButtonStyle(isPrimary: true))
-        case .available(_, let url, false), .installFailed(_, let url, _):
-            Link(destination: url) { Text(localized("Download")) }.buttonStyle(PanelButtonStyle(isPrimary: true))
-        case .installing(_, let progress):
-            ProgressView(value: progress).progressViewStyle(.circular).controlSize(.small)
-        case .checking:
-            ProgressView().controlSize(.small)
-        case .notChecked, .upToDate, .failed:
-            Button(localized("Check now"), action: menuBar.checkForUpdates).buttonStyle(PanelButtonStyle(isPrimary: false))
+        case .available, .installing, .installFailed: true
+        case .notChecked, .checking, .upToDate, .failed: false
         }
     }
 
     private var footer: some View {
         HStack(spacing: 6) {
-            Link(destination: Links.guide) { Label(localized("Guide"), systemImage: "book") }
-            Link(destination: Links.issues) { Label(localized("Report a problem"), systemImage: "exclamationmark.bubble") }
+            Button(localized("Settings…"), action: menuBar.openSettings).keyboardShortcut(",")
+            Link(destination: Links.guide) { Text(localized("Guide")) }
             Spacer()
             Button(localized("Quit"), action: menuBar.quit).keyboardShortcut("q")
         }
         .buttonStyle(PanelButtonStyle(isPrimary: false))
-        .labelStyle(.titleOnly)
         .padding(.top, 2)
     }
 }
@@ -218,7 +160,7 @@ private struct Row<Control: View>: View {
 }
 
 /// A pop-up menu drawn like the panel's buttons, with a chevron, instead of the system's accent-colored one.
-private struct PanelMenu<Items: View>: View {
+struct PanelMenu<Items: View>: View {
     let title: String
     @ViewBuilder let items: () -> Items
 
@@ -241,7 +183,7 @@ private struct PanelMenu<Items: View>: View {
 }
 
 /// The resolution row's button; opens the same panel as the controls bar.
-private struct ModePickerButton: View {
+struct ModePickerButton: View {
     let controls: ControlsModel
     @State private var isOpen = false
 
@@ -261,28 +203,8 @@ private struct ModePickerButton: View {
     }
 }
 
-private struct SettingToggle: View {
-    let title: String
-    let isOn: Bool
-    let onChange: (Bool) -> Void
-    let help: String?
-
-    var body: some View {
-        Toggle(isOn: Binding(get: { isOn }, set: { onChange($0) })) {
-            Text(title).frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .toggleStyle(.switch)
-        .controlSize(.mini)
-        .tint(Palette.signal)
-        .help(help ?? "")
-        // The switch style draws the label beside the switch, and AppKit then leaves the switch itself unnamed.
-        .accessibilityLabel(title)
-        .accessibilityHint(help ?? "")
-    }
-}
-
 /// The panel's compact buttons: amber for the main action, quiet otherwise; both light up on hover.
-private struct PanelButtonStyle: ButtonStyle {
+struct PanelButtonStyle: ButtonStyle {
     let isPrimary: Bool
 
     func makeBody(configuration: Configuration) -> some View {
@@ -309,5 +231,54 @@ private struct PanelButton<Label: View>: View {
             .onHover { isHovered = $0 }
             .animation(.snappy(duration: 0.16), value: isHovered)
             .animation(.snappy(duration: 0.12), value: isPressed)
+    }
+}
+
+/// The update check's result and the one action that fits it, for the panel and the settings window.
+struct UpdateRow: View {
+    let menuBar: MenuBarModel
+
+    var body: some View {
+        HStack {
+            updateText
+            Spacer()
+            updateAction
+        }
+    }
+
+    @ViewBuilder private var updateText: some View {
+        switch menuBar.updateStatus {
+        case .notChecked: Text(localized("Not checked yet")).foregroundStyle(Palette.muted)
+        case .checking: Text(localized("Checking…")).foregroundStyle(Palette.muted)
+        case .upToDate: Label(localized("Up to date"), systemImage: "checkmark.circle").foregroundStyle(Palette.ok)
+        case .available(let version, _, let canInstall):
+            VStack(alignment: .leading, spacing: 2) {
+                Text(localized("\(version) is available")).foregroundStyle(Palette.signal)
+                // Until plugview is signed with a Developer ID, macOS sees every build as a new app.
+                if canInstall { Text(localized("macOS asks for camera access again after it")).font(BrandFonts.sans(11)).foregroundStyle(Palette.muted) }
+            }
+        case .installing(let version, let progress):
+            Text(progress < 1 ? localized("Downloading \(version)… \(Int((progress * 100).rounded()))%") : localized("Installing \(version)…")).foregroundStyle(
+                Palette.muted
+            )
+            .monospacedDigit()
+        case .installFailed(_, _, let reason): Text(localized("Could not install: \(localized(english: reason))")).foregroundStyle(Palette.tally).lineLimit(2)
+        case .failed: Text(localized("Could not check")).foregroundStyle(Palette.tally)
+        }
+    }
+
+    @ViewBuilder private var updateAction: some View {
+        switch menuBar.updateStatus {
+        case .available(_, _, true):
+            Button(localized("Install and relaunch"), action: menuBar.installUpdate).buttonStyle(PanelButtonStyle(isPrimary: true))
+        case .available(_, let url, false), .installFailed(_, let url, _):
+            Link(destination: url) { Text(localized("Download")) }.buttonStyle(PanelButtonStyle(isPrimary: true))
+        case .installing(_, let progress):
+            ProgressView(value: progress).progressViewStyle(.circular).controlSize(.small)
+        case .checking:
+            ProgressView().controlSize(.small)
+        case .notChecked, .upToDate, .failed:
+            Button(localized("Check now"), action: menuBar.checkForUpdates).buttonStyle(PanelButtonStyle(isPrimary: false))
+        }
     }
 }

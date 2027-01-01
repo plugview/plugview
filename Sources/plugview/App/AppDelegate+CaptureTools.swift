@@ -4,17 +4,29 @@ import PlugviewCore
 import PlugviewUI
 import SwiftUI
 
-/// Picture shapes, recording and instant replay, with their settings window: app launches only, all opt-in except
-/// the shape, so a terminal launch and the default picture path stay as they were.
-extension AppDelegate {
+/// Picture shapes, recording and instant replay, with the settings window: app launches only. Recording and replay are
+/// opt-in, so a terminal launch and the default picture path stay as they were.
+extension AppDelegate: NSMenuItemValidation {
     func setUpCaptureTools() {
-        playerOptions.aspect = settings.aspect
-        playerOptions.allowsRecording = settings.allowsRecording
-        playerOptions.keepsReplay = settings.keepsReplay
-        playerOptions.showsPlaybackOptions = false
-        playerOptions.saveDestination = localized("Movies")
-        windowController.setAspectRatio(settings.aspect.ratio)
-        controls.openSettings = { [weak self] in self?.openPlayerSettings() }
+        playerOptions.load { options in
+            options.allowsRecording = settings.allowsRecording
+            options.keepsReplay = settings.keepsReplay
+            options.replayLength = settings.replayLength
+            options.recordingQuality = settings.recordingQuality
+            options.watchesSignal = settings.watchesSignal
+        }
+        // The window takes the shape later, in `refreshModes`: it must not exist before the saved frame is migrated.
+        loadPictureChoices()
+        useRecordingDirectory(settings.recordingDirectory)
+        controls.replayLength = settings.replayLength
+        capture.setReplayLength(settings.replayLength)
+        playerOptions.onChange = { [weak self] in self?.playerOptionsDidChange() }
+        playerOptions.chooseRecordingFolder = { [weak self] in self?.chooseRecordingFolder() }
+        playerOptions.showRecordingFolder = { [weak self] in self?.showRecordingFolder() }
+        playerOptions.openSoundPrivacySettings = {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") { NSWorkspace.shared.open(url) }
+        }
+        controls.openSettings = { [weak self] in self?.openSettings() }
         controls.toggleRecording = { [weak self] in self?.toggleRecording() }
         controls.showReplay = { [weak self] in self?.showReplay() }
         capture.setRecordingFinishedHandler { [weak self] outcome in
@@ -23,6 +35,7 @@ extension AppDelegate {
     }
 
     func captureToolsDidStart(_ activeCapture: ActiveCapture) {
+        self.activeCapture = activeCapture
         controls.canRecord = isRecorderAttached
         controls.canReplay = isReplayAttached
         playerOptions.cardDetails = [
@@ -33,6 +46,7 @@ extension AppDelegate {
     }
 
     func captureToolsDidStop() {
+        activeCapture = nil
         controls.canRecord = false
         controls.canReplay = false
         controls.recordingStartedAt = nil
@@ -40,50 +54,154 @@ extension AppDelegate {
         replayWindow?.close()
     }
 
-    // MARK: - Settings window
+    // MARK: - Settings
 
-    /// View › Picture and Recording… (⌘;), also the gear in the controls.
-    @objc func showPlayerSettings(_ sender: Any?) {
-        openPlayerSettings()
-    }
-
-    func openPlayerSettings() {
-        if let window = playerSettingsWindow {
-            window.makeKeyAndOrderFront(nil)
+    /// Opens the settings window, on `pane` or where the user left it.
+    func openSettings(pane: SettingsPane? = nil) {
+        if let pane { playerOptions.pane = pane }
+        playerOptions.isSoundBlocked = Permissions.isDenied(for: .audio)
+        settingsController.refreshLoginItem()
+        // From the menu bar panel plugview may not be the active app.
+        NSApp.activate()
+        if let settingsWindow {
+            settingsWindow.makeKeyAndOrderFront(nil)
             return
         }
+        let size = NSSize(width: 780, height: 610)
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 620, height: 640), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered,
+            contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered,
             defer: false)
         window.titlebarAppearsTransparent = true
-        // Names the window for VoiceOver and the Window menu; the toolbar shows the styled title.
+        window.appearance = NSAppearance(named: .darkAqua)
+        // Names the window for VoiceOver and the Window menu.
         window.title = localized("Settings")
         window.titleVisibility = .hidden
         window.isReleasedWhenClosed = false
-        let controller = NSHostingController(rootView: SettingsView(options: playerOptions) { [weak window] in window?.close() })
-        // The scrolling content has almost no ideal height, so letting it size the window shrank it to a strip
-        // with Done hidden; keep the window's own size.
+        // Over a player that is kept on top or in full screen, too.
+        window.level = windowController.window?.level ?? .normal
+        window.collectionBehavior.insert(.fullScreenAuxiliary)
+        let controller = NSHostingController(
+            rootView: SettingsWindowView(options: playerOptions, controls: controls, menuBar: menuBar) { [weak window] in window?.close() })
+        // The scrolling content has almost no ideal height, so letting it size the window shrank it to a strip.
         controller.sizingOptions = []
         window.contentViewController = controller
-        window.setContentSize(NSSize(width: 620, height: 640))
+        window.setContentSize(size)
+        window.contentMinSize = NSSize(width: 700, height: 400)
         window.center()
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.playerSettingsDidClose() }
+            MainActor.assumeIsolated { self?.settingsWindow = nil }
         }
-        playerSettingsWindow = window
+        settingsWindow = window
         window.makeKeyAndOrderFront(nil)
     }
 
-    /// Saves the choices; recording and replay are set up at start, so a playing card restarts once to change them.
-    private func playerSettingsDidClose() {
-        playerSettingsWindow = nil
-        settings.aspect = playerOptions.aspect
+    /// Shows the current card's saved shape, in the window and in Settings; called whenever the current card changes.
+    func loadPictureOptions() {
+        guard launchMode == .app else { return }
+        loadPictureChoices()
+        windowController.setAspectRatio(playerOptions.aspect.ratio, isCropping: playerOptions.cropsToShape)
+    }
+
+    private func loadPictureChoices() {
+        let deviceID = currentDeviceID
+        playerOptions.load { options in
+            options.aspect = settings.aspect(forDevice: deviceID)
+            options.cropsToShape = settings.cropsToShape(forDevice: deviceID)
+            options.pictureCardName = controls.devices.first { $0.uniqueID == deviceID }?.name
+        }
+    }
+
+    /// Saves and applies every choice as soon as it changes.
+    private func playerOptionsDidChange() {
+        let deviceID = currentDeviceID
+        // Only a real change is stored for the card, so an untouched one keeps following the shape for every card.
+        if playerOptions.aspect != settings.aspect(forDevice: deviceID) { settings.setAspect(playerOptions.aspect, forDevice: deviceID) }
+        if playerOptions.cropsToShape != settings.cropsToShape(forDevice: deviceID) {
+            settings.setCropsToShape(playerOptions.cropsToShape, forDevice: deviceID)
+        }
+        windowController.setAspectRatio(playerOptions.aspect.ratio, isCropping: playerOptions.cropsToShape)
+
+        settings.recordingQuality = playerOptions.recordingQuality
+        settings.replayLength = playerOptions.replayLength
+        controls.replayLength = playerOptions.replayLength
+        capture.setReplayLength(playerOptions.replayLength)
+
+        if playerOptions.watchesSignal != settings.watchesSignal {
+            settings.watchesSignal = playerOptions.watchesSignal
+            if settings.watchesSignal { startSignalWatch() } else { signalMonitor.stop() }
+        }
         settings.allowsRecording = playerOptions.allowsRecording
         settings.keepsReplay = playerOptions.keepsReplay
-        windowController.setAspectRatio(playerOptions.aspect.ratio)
-        guard case .playing(let video) = launcher.state, !isAttaching else { return }
-        if playerOptions.allowsRecording != isRecorderAttached || playerOptions.keepsReplay != isReplayAttached {
-            Task { await attach(video) }
+        applyCaptureTools()
+    }
+
+    /// Restarts a playing card once when recording or replay was turned on or off, as both are set up at start.
+    ///
+    /// A recording in progress is never cut short for it: the change waits until that ends.
+    func applyCaptureTools() {
+        guard launchMode == .app, case .playing(let video) = launcher.state, !isAttaching, controls.recordingStartedAt == nil,
+            settings.allowsRecording != isRecorderAttached || settings.keepsReplay != isReplayAttached
+        else { return }
+        Task { await attach(video) }
+    }
+
+    /// Watches the playing card's signal, unless the user turned that off.
+    func startSignalWatch() {
+        guard let activeCapture, settings.watchesSignal else { return }
+        signalMonitor.didStart(deviceName: activeCapture.videoName, hasAudio: activeCapture.audioName != nil)
+    }
+
+    // MARK: - Recordings folder
+
+    private func useRecordingDirectory(_ chosen: URL?) {
+        let directory = chosen ?? CaptureSession.moviesDirectory
+        capture.setRecordingDirectory(directory)
+        playerOptions.recordingFolder = (directory.path as NSString).abbreviatingWithTildeInPath
+        playerOptions.saveDestination = chosen?.lastPathComponent ?? localized("Movies")
+    }
+
+    private func chooseRecordingFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.directoryURL = settings.recordingDirectory ?? CaptureSession.moviesDirectory
+        panel.prompt = localized("Choose")
+        let choose: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+            guard response == .OK, let url = panel.url, let self else { return }
+            let isDefault = url.standardizedFileURL.path == CaptureSession.moviesDirectory.standardizedFileURL.path
+            self.settings.recordingDirectory = isDefault ? nil : url
+            self.useRecordingDirectory(self.settings.recordingDirectory)
+        }
+        if let settingsWindow { panel.beginSheetModal(for: settingsWindow, completionHandler: choose) } else { panel.begin(completionHandler: choose) }
+    }
+
+    private func showRecordingFolder() {
+        let directory = settings.recordingDirectory ?? CaptureSession.moviesDirectory
+        // The default folder is made by the first recording; before that, show an empty one.
+        if settings.recordingDirectory == nil { try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true) }
+        if !NSWorkspace.shared.open(directory) { NSSound.beep() }
+    }
+
+    // MARK: - Menu
+
+    @objc func toggleRecordingFromMenu(_ sender: Any?) {
+        if settings.allowsRecording { toggleRecording() } else { openSettings(pane: .recording) }
+    }
+
+    @objc func showReplayFromMenu(_ sender: Any?) {
+        if settings.keepsReplay { showReplay() } else { openSettings(pane: .recording) }
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        switch menuItem.action {
+        case #selector(toggleRecordingFromMenu(_:)):
+            menuItem.title = controls.recordingStartedAt == nil ? localized("Record") : localized("Stop recording")
+            return !settings.allowsRecording || controls.canRecord
+        case #selector(showReplayFromMenu(_:)):
+            return !settings.keepsReplay || controls.canReplay
+        default:
+            return true
         }
     }
 
@@ -95,12 +213,16 @@ extension AppDelegate {
             capture.stopRecording()
             return
         }
+        // Set before starting: a recording that fails at once may report its end before the start returns.
+        controls.recordingStartedAt = .now
+        isRecordingFileOpen = true
         Task {
             do {
-                try await capture.startRecording()
-                controls.recordingStartedAt = .now
-                print("Recording to \(CaptureSession.moviesDirectory.path)")
+                try await capture.startRecording(quality: settings.recordingQuality)
+                print("Recording to \(playerOptions.recordingFolder)")
             } catch {
+                controls.recordingStartedAt = nil
+                isRecordingFileOpen = false
                 printError("recording failed to start: \(error)")
                 controls.toast = Toast(
                     symbol: "exclamationmark.triangle", message: localized("Could not record: \(localized(english: "\(error)"))"), isWarning: true)
@@ -109,13 +231,15 @@ extension AppDelegate {
     }
 
     private func recordingDidFinish(_ outcome: RecordingOutcome, isReplay: Bool = false) {
-        if !isReplay { controls.recordingStartedAt = nil }
+        if !isReplay {
+            controls.recordingStartedAt = nil
+            isRecordingFileOpen = false
+        }
         switch outcome {
         case .savedToMovies(let url, let stoppedForStorage):
             print("Saved \(url.path)")
             let message =
-                stoppedForStorage
-                ? localized("Disk almost full: recording saved") : (isReplay ? localized("Replay saved to Movies") : localized("Recording saved to Movies"))
+                stoppedForStorage ? localized("Disk almost full: recording saved") : (isReplay ? localized("Replay saved") : localized("Recording saved"))
             controls.toast = Toast(symbol: "checkmark.circle", message: message, actionTitle: localized("Show")) {
                 NSWorkspace.shared.activateFileViewerSelecting([url])
             }
@@ -126,6 +250,26 @@ extension AppDelegate {
             printError("recording lost: \(reason)")
             controls.toast = Toast(symbol: "exclamationmark.triangle", message: localized("Recording lost: \(localized(english: reason))"), isWarning: true)
         }
+        guard !isReplay else { return }
+        if isQuittingAfterRecording { quitNow() } else { applyCaptureTools() }
+    }
+
+    /// Stops a recording in progress; returns whether quitting must wait for its file (at most 10 seconds).
+    func finishRecordingBeforeQuitting() -> Bool {
+        guard isRecordingFileOpen else { return false }
+        isQuittingAfterRecording = true
+        capture.stopRecording()
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(10))
+            self?.quitNow()
+        }
+        return true
+    }
+
+    private func quitNow() {
+        guard isQuittingAfterRecording else { return }
+        isQuittingAfterRecording = false
+        NSApp.reply(toApplicationShouldTerminate: true)
     }
 
     // MARK: - Instant replay
@@ -155,7 +299,9 @@ extension AppDelegate {
         window.titleVisibility = .hidden
         window.isReleasedWhenClosed = false
         window.contentViewController = NSHostingController(
-            rootView: ReplayView(url: url, saveDestination: localized("Movies"), onSave: { [weak self] in await self?.saveReplay() }) { [weak window] in
+            rootView: ReplayView(
+                url: url, saveDestination: playerOptions.saveDestination, length: settings.replayLength, onSave: { [weak self] in await self?.saveReplay() }
+            ) { [weak window] in
                 window?.close()
             })
         window.center()

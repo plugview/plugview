@@ -39,6 +39,7 @@ final class PlayerModel {
 
     init() {
         options.aspect = settings.aspect
+        options.cropsToShape = settings.cropsToShape
         options.isFilling = settings.isFilling
         options.playsOnConnect = settings.playsOnConnect
         options.keepsScreenAwake = settings.keepsScreenAwake
@@ -97,6 +98,7 @@ final class PlayerModel {
     /// Saves what the settings sheet changed and applies what is not read live.
     func settingsDidClose() {
         settings.aspect = options.aspect
+        settings.cropsToShape = options.cropsToShape
         settings.isFilling = options.isFilling
         settings.playsOnConnect = options.playsOnConnect
         settings.keepsScreenAwake = options.keepsScreenAwake

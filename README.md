@@ -165,7 +165,8 @@ remembers its size and position.
 
 Opened as an app, plugview also puts its mark in the menu bar: empty while it waits, with the play triangle once a
 card has signal, filled while it plays. Click it for the status, the resolution and frame rate (Automatic picks
-the smoothest; your choice is remembered per card), and the settings:
+the smoothest; your choice is remembered per card), and the settings (in the next release these move to one settings
+window, **⌘,**, with the picture, sound and recording options):
 
 - **Open when a card is plugged in**: with plugview in the menu bar, plugging in a card opens the window and plays.
 - **Stay in the menu bar when closed**: closing the window releases the card (the camera light goes off) and

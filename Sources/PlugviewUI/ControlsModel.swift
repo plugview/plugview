@@ -45,8 +45,9 @@ public final class ControlsModel {
     public var toggleRecording: () -> Void = {}
     /// The bar shows an instant replay button (the iPad, when replay is on in Settings).
     public var canReplay = false
+    public var replayLength = ReplayLength.seconds30
     public var showReplay: () -> Void = {}
-    /// Opens the settings sheet; the bar shows a settings button only when set (the iPad).
+    /// Opens the settings; the bar shows a settings button only when set (not in a terminal launch).
     public var openSettings: (() -> Void)?
 
     public init() {}

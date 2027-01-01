@@ -80,12 +80,10 @@ import Testing
         let options = PlayerOptions()
         options.aspect = .standard4x3
         options.allowsRecording = true
-        options.showsPlaybackOptions = false
+        options.pictureCardName = "UGREEN 25773"
+        options.recordingFolder = "~/Movies/plugview"
         options.saveDestination = localized("Movies")
         options.cardDetails = [CardDetail(label: localized("Card"), value: "UGREEN 25773"), CardDetail(label: localized("Mode"), value: "1920×1080 @ 60 fps")]
-        // ImageRenderer draws no scroll or navigation views, so this one goes through an AppKit hosting view.
-        try renderHosted(SettingsView(options: options) {}, size: NSSize(width: 620, height: 820), to: outputDirectory.appending(path: "13-settings-mac.png"))
-
         let cardModes = [(2560, 1440, 30), (1920, 1080, 60), (1600, 1200, 60), (1280, 1024, 60), (1280, 720, 60), (720, 480, 60)]
         controls.modes = cardModes.map { ModeChoice(width: $0.0, height: $0.1, frameRate: $0.2) }
         controls.modeChoice = controls.modes[4]
@@ -93,11 +91,19 @@ import Testing
 
         let launcher = LauncherModel()
         launcher.state = .playing(card)
-        let menuBar = MenuBarModel(version: "0.3.0")
+        let menuBar = MenuBarModel(version: plugviewVersion)
         menuBar.playingDetails = "1920×1080 @ 60 fps · \(localized("audio from \("UGREEN 25773")"))"
         menuBar.canLaunchAtLogin = true
         menuBar.updateStatus = .available(version: "0.3.1", url: URL(filePath: "/"), canInstall: true)
         try render(MenuBarView(launcher: launcher, controls: controls, menuBar: menuBar), to: outputDirectory.appending(path: "8-menu-bar.png"))
+
+        // ImageRenderer draws no scroll views, so the settings window goes through an AppKit hosting view.
+        for (index, pane) in SettingsPane.allCases.enumerated() {
+            options.pane = pane
+            try renderHosted(
+                SettingsWindowView(options: options, controls: controls, menuBar: menuBar) {}, size: NSSize(width: 780, height: 560),
+                to: outputDirectory.appending(path: "13-settings-\(index)-\(pane).png"))
+        }
 
         let notices: [(String, SignalNotice)] = [
             ("10-no-signal", .noSignal(deviceName: "UGREEN 25773", showsHelp: false)),

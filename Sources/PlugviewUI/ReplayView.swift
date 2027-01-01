@@ -1,20 +1,26 @@
 import AVKit
+import PlugviewCore
 import SwiftUI
 
-/// The instant replay screen: the last 30 seconds play once, with Save to Photos and Close.
+/// The instant replay screen: the last seconds play once, with Save to Photos and Close.
 ///
 /// The live picture keeps running underneath, muted by the app while this is open.
 public struct ReplayView: View {
     private let url: URL
     private let saveDestination: String
+    private let length: ReplayLength
     private let onSave: () async -> Void
     private let onClose: () -> Void
     @State private var player: AVPlayer
     @State private var isSaving = false
 
-    /// `saveDestination` names where Save puts it, translated: "Photos" on the iPad, "Movies" on the Mac.
-    public init(url: URL, saveDestination: String = localized("Photos"), onSave: @escaping () async -> Void, onClose: @escaping () -> Void) {
+    /// `saveDestination` names where Save puts it, translated: "Photos" on the iPad, the recordings folder on the Mac.
+    public init(
+        url: URL, saveDestination: String = localized("Photos"), length: ReplayLength = .seconds30, onSave: @escaping () async -> Void,
+        onClose: @escaping () -> Void
+    ) {
         self.url = url
+        self.length = length
         self.saveDestination = saveDestination
         self.onSave = onSave
         self.onClose = onClose
@@ -28,7 +34,7 @@ public struct ReplayView: View {
                     .shadow(color: Palette.signal.opacity(0.5), radius: 6)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text(localized("Last 30 seconds")).font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
+                Text(localized("Last \(length.rawValue) seconds")).font(BrandFonts.mono(11)).foregroundStyle(Palette.muted)
             }
             VideoPlayer(player: player)
                 .aspectRatio(16 / 9, contentMode: .fit)

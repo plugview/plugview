@@ -38,11 +38,11 @@ public struct ControlsView: View {
 
             if model.canReplay {
                 Button(action: model.showReplay) {
-                    Image(systemName: "gobackward.30").frame(width: 18)
+                    Image(systemName: "gobackward.\(model.replayLength.rawValue)").frame(width: 18)
                 }
                 .buttonStyle(ControlButtonStyle())
-                .help(localized("Instant replay"))
-                .accessibilityLabel(localized("Replay the last 30 seconds"))
+                .help(Self.replayHelp)
+                .accessibilityLabel(localized("Replay the last \(model.replayLength.rawValue) seconds"))
             }
 
             if model.canRecord { recordButton }
@@ -96,9 +96,18 @@ public struct ControlsView: View {
             }
         }
         .buttonStyle(ControlButtonStyle())
-        .help(model.recordingStartedAt == nil ? localized("Record") : localized("Stop recording"))
+        .help(recordHelp)
         .accessibilityLabel(model.recordingStartedAt == nil ? localized("Record") : localized("Stop recording"))
     }
+
+    // The iPad has no keys for these yet, so its tooltips name none.
+    #if os(iOS)
+        private static let replayHelp = localized("Instant replay")
+        private var recordHelp: String { model.recordingStartedAt == nil ? localized("Record") : localized("Stop recording") }
+    #else
+        private static let replayHelp = localized("Instant replay (⌘B)")
+        private var recordHelp: String { model.recordingStartedAt == nil ? localized("Record (⌘R)") : localized("Stop recording (⌘R)") }
+    #endif
 
     private var modeMenu: some View {
         Button {
@@ -206,7 +215,7 @@ private struct ControlCell<Content: View>: View {
 }
 
 /// The volume: click or drag anywhere on the full-height strip, not just on the thumb.
-private struct VolumeTrack: View {
+struct VolumeTrack: View {
     let percent: Int
     let onChange: (Int) -> Void
     @State private var isHovered = false

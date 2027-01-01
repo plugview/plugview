@@ -80,8 +80,10 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate {
     private var videoPixelSize: NSSize?
 
     /// Shows the picture in `aspectRatio` (a shape preset), or in the card's own shape when `nil`; the window keeps
-    /// that shape while resized.
-    func setAspectRatio(_ aspectRatio: Double?) {
+    /// that shape while resized. `isCropping` cuts off what is outside the shape instead of squeezing the picture.
+    func setAspectRatio(_ aspectRatio: Double?, isCropping: Bool) {
+        guard playerView.aspectRatio != aspectRatio || playerView.isCropping != isCropping else { return }
+        playerView.isCropping = isCropping
         playerView.aspectRatio = aspectRatio
         guard isPlaying, let videoPixelSize else { return }
         let ratio = aspectRatio ?? videoPixelSize.width / videoPixelSize.height
@@ -346,10 +348,18 @@ private final class PlayerView: NSView {
 
     /// Width divided by height of the chosen picture shape; `nil` shows the card's own shape.
     var aspectRatio: Double? {
-        didSet {
-            previewLayer.videoGravity = aspectRatio == nil ? .resizeAspect : .resize
-            needsLayout = true
-        }
+        didSet { updateGravity() }
+    }
+
+    /// Fills the shape and cuts off the rest, instead of squeezing the whole picture into it.
+    var isCropping = false {
+        didSet { updateGravity() }
+    }
+
+    private func updateGravity() {
+        previewLayer.videoGravity = aspectRatio == nil ? .resizeAspect : isCropping ? .resizeAspectFill : .resize
+        previewLayer.masksToBounds = aspectRatio != nil && isCropping
+        needsLayout = true
     }
 
     override var acceptsFirstResponder: Bool { true }

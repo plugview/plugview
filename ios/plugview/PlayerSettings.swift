@@ -38,6 +38,12 @@ struct PlayerSettings {
         nonmutating set { defaults.set(newValue.rawValue, forKey: Key.aspect) }
     }
 
+    /// The shape cuts off the console's side bars instead of squeezing the picture.
+    var cropsToShape: Bool {
+        get { defaults.bool(forKey: Key.cropsToShape) }
+        nonmutating set { defaults.set(newValue, forKey: Key.cropsToShape) }
+    }
+
     var playsOnConnect: Bool {
         get { defaults.bool(forKey: Key.playsOnConnect) }
         nonmutating set { defaults.set(newValue, forKey: Key.playsOnConnect) }
@@ -87,6 +93,7 @@ struct PlayerSettings {
         static let isMuted = "IsMuted"
         static let isFilling = "IsFilling"
         static let aspect = "AspectPreset"
+        static let cropsToShape = "CropsToShape"
         static let playsOnConnect = "PlaysOnConnect"
         static let keepsScreenAwake = "KeepsScreenAwake"
         static let watchesSignal = "WatchesSignal"

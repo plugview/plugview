@@ -9,6 +9,11 @@ public enum Permissions {
         AVCaptureDevice.authorizationStatus(for: mediaType) == .notDetermined
     }
 
+    /// Whether the user (or a profile) has refused it; only System Settings can change that.
+    public static func isDenied(for mediaType: AVMediaType) -> Bool {
+        [.denied, .restricted].contains(AVCaptureDevice.authorizationStatus(for: mediaType))
+    }
+
     public static func isGranted(for mediaType: AVMediaType) async -> Bool {
         switch AVCaptureDevice.authorizationStatus(for: mediaType) {
         case .authorized: true

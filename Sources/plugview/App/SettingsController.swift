@@ -3,7 +3,7 @@ import PlugviewCore
 import PlugviewUI
 import ServiceManagement
 
-/// Backs the menu bar panel's settings: saves each toggle, registers the login item, and checks for updates.
+/// Backs the app's own settings (the settings window's General pane): saves each toggle, registers the login item, and checks for updates.
 @MainActor
 final class SettingsController {
     private let model: MenuBarModel

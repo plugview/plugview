@@ -7,6 +7,10 @@ extension AppDelegate {
         let view = MenuBarView(launcher: launcher, controls: controls, menuBar: menuBar)
         menuBarController = MenuBarController(content: view) { [weak self] in self?.settingsController.refreshLoginItem() }
         menuBarController?.update(for: launcher.state)
+        menuBar.openSettings = { [weak self] in
+            self?.menuBarController?.closePanel()
+            self?.openSettings()
+        }
         settingsController.checkForUpdatesIfDue()
     }
 
@@ -44,13 +48,13 @@ extension AppDelegate {
 
     /// Settings… in the app menu.
     @objc func showSettings(_ sender: Any?) {
-        menuBarController?.showPanel()
+        openSettings()
     }
 
-    /// Check for Updates… in the app menu: shows the result in the menu bar panel.
+    /// Check for Updates… in the app menu: shows the result in the settings window.
     @objc func checkForUpdates(_ sender: Any?) {
         settingsController.checkForUpdates()
-        menuBarController?.showPanel()
+        openSettings(pane: .general)
     }
 
     /// A game controller is not keyboard/mouse input, so without this the display would sleep mid-game.

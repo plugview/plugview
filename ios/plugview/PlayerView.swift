@@ -60,11 +60,12 @@ struct PlayerView: View {
 
     /// The card's picture in the chosen shape.
     ///
-    /// Its own shape fits or fills the screen; a preset shape stretches the layer into a frame of that shape. Both
+    /// Its own shape fits or fills the screen; a preset shape stretches or crops the layer into a frame of that shape. Both
     /// only size the preview layer, so no frame is touched.
     @ViewBuilder private var picture: some View {
         if let ratio = model.options.aspect.ratio {
-            videoSurface(gravity: .resize)
+            videoSurface(gravity: model.options.cropsToShape ? .resizeAspectFill : .resize)
+                .clipped()
                 .aspectRatio(ratio, contentMode: model.options.isFilling ? .fill : .fit)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()

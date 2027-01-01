@@ -42,12 +42,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var autoPlayTask: Task<Void, Never>?
     /// Playable devices seen last, to tell a newly plugged card from one that was already there.
     private var knownPlayableIDs: Set<String> = []
-    /// Picture shape, recording and replay choices (app launches only), edited in the player settings window.
+    /// Picture shape, recording and replay choices (app launches only), edited in the settings window.
     let playerOptions = PlayerOptions()
     /// The playing card was started with the movie output, or with instant replay (see `CaptureSession.start`).
     var isRecorderAttached = false
     var isReplayAttached = false
-    var playerSettingsWindow: NSWindow?
+    var settingsWindow: NSWindow?
+    /// The running capture, to turn the signal watch on while it plays.
+    var activeCapture: ActiveCapture?
+    /// A recording's file is still being written, which outlasts its badge when the card or the window goes away.
+    var isRecordingFileOpen = false
+    /// Quitting waits for the recording to be finished (`applicationShouldTerminate`).
+    var isQuittingAfterRecording = false
     var replayWindow: NSWindow?
     var replayURL: URL?
 
@@ -55,7 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.options = options
         self.launchMode = launchMode
         launcher.waitingTarget = options.videoQuery.map { "'\($0)'" } ?? "a capture device"
-        volumePercent = options.volumePercent
+        volumePercent = launchMode == .app ? settings.volumePercent : options.volumePercent
         diagnostics = Diagnostics(launchMode: launchMode)
         super.init()
         controls.volumePercent = volumePercent
@@ -117,6 +123,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         if launchMode == .app && !menuBar.isWindowOpen { openWindow(isPlaying: false) }
         return true
+    }
+
+    /// Quitting during a recording finishes the file first, so its end is not lost.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        finishRecordingBeforeQuitting() ? .terminateLater : .terminateNow
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -254,7 +265,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func attach(_ video: DeviceInfo) async {
         isAttaching = true
-        defer { isAttaching = false }
+        defer {
+            isAttaching = false
+            // A choice made while the card was starting.
+            applyCaptureTools()
+        }
         let audio = await selectAudio(for: video)
         var isFreshStart = true
         if case .playing = launcher.state { isFreshStart = false }
@@ -288,8 +303,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             controls.playingDeviceID = video.uniqueID
             refreshModes()
             showAttached(activeCapture, isFreshStart: isFreshStart)
-            if launchMode == .app { captureToolsDidStart(activeCapture) }
-            if launchMode == .app { signalMonitor.didStart(deviceName: activeCapture.videoName, hasAudio: activeCapture.audioName != nil) }
+            if launchMode == .app {
+                captureToolsDidStart(activeCapture)
+                startSignalWatch()
+            }
         } catch {
             diagnostics.recordError("start failed for \(video.name): \(error)")
             printError("\(error)")
@@ -456,6 +473,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             volumePercent = min(100, max(0, percent))
             isMuted = false
         }
+        if launchMode == .app { settings.volumePercent = volumePercent }
         capture.setVolume(effectiveVolume)
         controls.volumePercent = volumePercent
         controls.isMuted = isMuted
