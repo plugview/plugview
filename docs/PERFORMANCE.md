@@ -138,3 +138,7 @@ speakers (UGREEN 25773, 1080p60, iPhone as the source, 2026-12-31).
 - **Not measured:** the card's own delay before USB, the source's, and the display's and speakers' after plugview.
 - **Memory** grows about 2 MB a minute while playing, in 0.4.4 too: macOS's capture thread keeps strings for every frame it
   registers for display. A restart of plugview frees it.
+
+Disconnects with the separate sound session: macOS was asked to re-detect the card (`USBDeviceReEnumerate`) 17 times, some 1.5 to
+3 seconds apart and 4 during a recording with the replay on. plugview came back every time in the same process, and each
+recording was saved up to the disconnect.
