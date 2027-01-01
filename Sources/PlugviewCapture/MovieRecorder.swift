@@ -68,16 +68,15 @@ final class MovieRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
         finishedHandler.withLock { $0 = handler }
     }
 
-    /// Call on the capture queue; `bitRate` is the video's, or `nil` for the system's own settings.
-    func start(bitRate: Int? = nil) throws {
-        guard let video = output.connection(with: .video) else { throw RecordingError.unavailable }
+    /// Call on the capture queue.
+    func start() throws {
+        guard output.connection(with: .video) != nil else { throw RecordingError.unavailable }
         guard !output.isRecording else { return }
         let directory = recordingDirectory
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         guard FileManager.default.isWritableFile(atPath: directory.path) else { throw RecordingError.folderUnavailable }
         let budget = Self.freeBytes(at: directory) - Self.reservedBytes
         guard budget > Self.minimumBytes else { throw RecordingError.storageFull }
-        setBitRate(bitRate, for: video)
         output.maxRecordedFileSize = budget
         let url = directory.appending(path: Self.fileName(at: .now))
         #if os(macOS)
@@ -114,13 +113,17 @@ final class MovieRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unch
         #endif
     }
 
-    /// Sets the next recording's bit rate (Mac only); `nil` restores the system's settings.
-    private func setBitRate(_ bitRate: Int?, for video: AVCaptureConnection) {
-        #if os(macOS)
+    #if os(macOS)
+        /// Records in HEVC at `bitRate` from now on.
+        ///
+        /// Call only while the session is being configured, before it runs: changing the encoder of a running session
+        /// makes macOS reset the card to its default frame rate (20 fps on a UGREEN 25773), on screen too.
+        func setBitRate(_ bitRate: Int) {
+            guard let video = output.connection(with: .video) else { return }
             output.setOutputSettings(
-                bitRate.map { [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: $0]] }, for: video)
-        #endif
-    }
+                [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: bitRate]], for: video)
+        }
+    #endif
 
     /// External disks report no "important usage" capacity (0), so those use the plain free space.
     private static func freeBytes(at directory: URL) -> Int64 {

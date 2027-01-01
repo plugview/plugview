@@ -136,13 +136,13 @@ extension AppDelegate: NSMenuItemValidation {
         applyCaptureTools()
     }
 
-    /// Restarts a playing card once when recording, replay or the sound delay was turned on or off, as they are set up at
+    /// Restarts a playing card once when recording, its quality, replay or the sound delay changed, as they are set up at
     /// start.
     ///
     /// A recording in progress is never cut short for it: the change waits until that ends.
     func applyCaptureTools() {
         guard launchMode == .app, case .playing(let video) = launcher.state, !isAttaching, controls.recordingStartedAt == nil,
-            settings.allowsRecording != isRecorderAttached || settings.keepsReplay != isReplayAttached
+            (settings.allowsRecording ? settings.recordingQuality : nil) != attachedRecordingQuality || settings.keepsReplay != isReplayAttached
                 || (settings.pictureSetup(forDevice: video.uniqueID).audioDelayMs > 0) != isAudioDelayAttached
         else { return }
         Task { await attach(video) }
@@ -249,7 +249,7 @@ extension AppDelegate: NSMenuItemValidation {
         isRecordingFileOpen = true
         Task {
             do {
-                try await capture.startRecording(quality: settings.recordingQuality)
+                try await capture.startRecording()
                 print("Recording to \(playerOptions.recordingFolder)")
             } catch {
                 controls.recordingStartedAt = nil

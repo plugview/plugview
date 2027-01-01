@@ -281,7 +281,7 @@
 "Choose" = "Elegir";
 "Show the recordings folder" = "Mostrar la carpeta de grabaciones";
 "Choose the recordings folder" = "Elegir la carpeta de grabaciones";
-"Turning recording or replay on or off restarts the picture for a moment. During a recording, it waits until you stop." = "Activar o desactivar la grabación o la repetición reinicia la imagen un momento. Durante una grabación, espera a que la detengas.";
+"Changing recording, its quality or replay restarts the picture for a moment. During a recording, it waits until you stop." = "Cambiar la grabación, su calidad o la repetición reinicia la imagen un momento. Durante una grabación, espera a que la detengas.";
 "SHORTCUTS" = "ATAJOS";
 "No card is playing." = "No se está reproduciendo ninguna capturadora.";
 "HELP" = "AYUDA";

@@ -191,7 +191,7 @@
                     .buttonStyle(PanelButtonStyle(isPrimary: false))
                 }
             }
-            note(localized("Turning recording or replay on or off restarts the picture for a moment. During a recording, it waits until you stop."))
+            note(localized("Changing recording, its quality or replay restarts the picture for a moment. During a recording, it waits until you stop."))
         }
 
         private var shortcutsPane: some View {

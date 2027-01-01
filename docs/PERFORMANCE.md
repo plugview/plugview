@@ -95,3 +95,11 @@ To include the card and the display, film both screens with a phone in slow moti
   save up to one display frame, but only a glass-to-glass test can prove it. Contributions with such a
   measurement are welcome.
 - **Audio buffers below 128 frames.** 64 frames produced irregular 13 ms spikes on the test card.
+
+### Recording quality must be set before the session runs
+
+Measured on a UGREEN 25773 at 1080p60 (2026-12-31): calling `setOutputSettings` on the movie output of a running session
+resets the card to 20 fps, in the file and on screen, as enabling a connection does. The quality is now part of the
+session's configuration, and every setting records at 60 fps. Against 0.4.4, 12 alternating `--measure` runs each:
+capture → app median 24.1 ms (0.4.4: 24.6 ms), 60.0 fps delivered. App CPU while playing: 6.0–6.5 % with or without a look
+(0.4.4: 7.2 %), 7.5 % with the record output attached, 12.3 % with the sound delay on.

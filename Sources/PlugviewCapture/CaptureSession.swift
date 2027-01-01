@@ -21,17 +21,16 @@
         private let audioTap = CardAudioTap()
         private var volume: Float = 0
         private var audioDelayMs = 0
-        private var runningMode: VideoMode?
 
         public init() {}
 
         /// Starts the video device in `mode` (the best mode when `nil` or no longer offered) with its audio input.
         ///
-        /// App launches only, all opt-in: `allowsRecording` attaches the movie output for the whole session,
+        /// App launches only, all opt-in: `recordingQuality` attaches the movie output for the whole session,
         /// `keepsReplay` encodes every frame (and taps the audio) into the instant replay, and `audioDelayMs` plays the
         /// sound through plugview instead of the session, that much later. A terminal launch passes none of them, so the command's session is exactly as before.
         public func start(
-            videoID: String, mode: ModeChoice? = nil, audioID: String?, volume: Float, allowsRecording: Bool = false, keepsReplay: Bool = false,
+            videoID: String, mode: ModeChoice? = nil, audioID: String?, volume: Float, recordingQuality: RecordingQuality? = nil, keepsReplay: Bool = false,
             audioDelayMs: Int = 0
         ) async throws -> ActiveCapture {
             try await withCheckedThrowingContinuation { continuation in
@@ -39,7 +38,7 @@
                     continuation.resume(
                         with: Result {
                             try self.startOnQueue(
-                                videoID: videoID, mode: mode, audioID: audioID, volume: volume, allowsRecording: allowsRecording,
+                                videoID: videoID, mode: mode, audioID: audioID, volume: volume, recordingQuality: recordingQuality,
                                 keepsReplay: keepsReplay, audioDelayMs: audioDelayMs)
                         })
                 }
@@ -52,12 +51,9 @@
         }
 
         /// Records the card's picture and sound into the recordings folder.
-        public func startRecording(quality: RecordingQuality) async throws {
+        public func startRecording() async throws {
             try await withCheckedThrowingContinuation { continuation in
-                queue.async {
-                    let bitRate = self.runningMode.flatMap { quality.bitRate(width: $0.width, height: $0.height, frameRate: $0.maxFrameRate) }
-                    continuation.resume(with: Result { try self.recorder.start(bitRate: bitRate) })
-                }
+                queue.async { continuation.resume(with: Result { try self.recorder.start() }) }
             }
         }
 
@@ -159,7 +155,7 @@
         }
 
         private func startOnQueue(
-            videoID: String, mode: ModeChoice?, audioID: String?, volume: Float, allowsRecording: Bool, keepsReplay: Bool,
+            videoID: String, mode: ModeChoice?, audioID: String?, volume: Float, recordingQuality: RecordingQuality?, keepsReplay: Bool,
             audioDelayMs: Int
         ) throws -> ActiveCapture {
             // A device object can outlive its unplug; configuring one that is gone raises Objective-C exceptions.
@@ -167,7 +163,7 @@
                 throw CaptureError.deviceUnavailable(id: videoID)
             }
             let (requested, audioName) = try configure(
-                video: videoDevice, mode: mode, audioID: audioID, volume: volume, allowsRecording: allowsRecording, keepsReplay: keepsReplay,
+                video: videoDevice, mode: mode, audioID: audioID, volume: volume, recordingQuality: recordingQuality, keepsReplay: keepsReplay,
                 audioDelayMs: audioDelayMs)
             // The device is still locked from lockFormat(), which keeps the chosen frame rate through startRunning().
             session.startRunning()
@@ -175,13 +171,13 @@
 
             let frameRate = runningFrameRate(readBack: videoDevice.activeFrameRate, requested: requested.maxFrameRate)
             let running = VideoMode(width: requested.width, height: requested.height, maxFrameRate: frameRate, encoding: requested.encoding)
-            runningMode = running
             return ActiveCapture(videoName: videoDevice.localizedName, audioName: audioName, mode: running)
         }
 
         /// Adds the inputs and outputs; on success the video device is left locked (see `lockFormat`).
         private func configure(
-            video videoDevice: AVCaptureDevice, mode choice: ModeChoice?, audioID: String?, volume: Float, allowsRecording: Bool, keepsReplay: Bool,
+            video videoDevice: AVCaptureDevice, mode choice: ModeChoice?, audioID: String?, volume: Float, recordingQuality: RecordingQuality?,
+            keepsReplay: Bool,
             audioDelayMs: Int
         ) throws -> (VideoMode, audioName: String?) {
             session.beginConfiguration()
@@ -197,7 +193,7 @@
             grabber.setDecodesFrames(mode.encoding == .compressed)
             do {
                 let audioName = try audioID.map { id in try attachAudio(deviceID: id, volume: volume) }
-                if allowsRecording { attachRecorder() }
+                if let recordingQuality { attachRecorder(quality: recordingQuality, mode: mode) }
                 if keepsReplay || audioDelayMs > 0, audioName != nil, session.canAddOutput(audioTap.output) { session.addOutput(audioTap.output) }
                 setDelay(ms: session.outputs.contains(audioTap.output) ? audioDelayMs : 0)
                 setReplayTaps(isOn: keepsReplay)
@@ -221,10 +217,11 @@
             return audioDevice.localizedName
         }
 
-        /// The movie output with macOS's default codec (macOS does not list the codecs it would accept here).
-        private func attachRecorder() {
+        /// The movie output, with macOS's own codec and bit rate unless a quality asks for another.
+        private func attachRecorder(quality: RecordingQuality, mode: VideoMode) {
             guard session.canAddOutput(recorder.output) else { return }
             session.addOutput(recorder.output)
+            if let bitRate = quality.bitRate(width: mode.width, height: mode.height, frameRate: mode.maxFrameRate) { recorder.setBitRate(bitRate) }
         }
 
         private func setReplayTaps(isOn: Bool) {

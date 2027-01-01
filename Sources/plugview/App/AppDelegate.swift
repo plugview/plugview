@@ -45,7 +45,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Picture shape, recording and replay choices (app launches only), edited in the settings window.
     let playerOptions = PlayerOptions()
     /// The playing card was started with the movie output, or with instant replay (see `CaptureSession.start`).
-    var isRecorderAttached = false
+    var attachedRecordingQuality: RecordingQuality?
+    var isRecorderAttached: Bool { attachedRecordingQuality != nil }
     var isReplayAttached = false
     var isAudioDelayAttached = false
     var settingsWindow: ToolWindow?
@@ -287,14 +288,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         diagnostics.record("starting \(video.name)")
         do {
             // A terminal launch never records or keeps a replay, so its session is exactly as in v0.1.
-            let allowsRecording = launchMode == .app && settings.allowsRecording
+            let recordingQuality = launchMode == .app && settings.allowsRecording ? settings.recordingQuality : nil
             let keepsReplay = launchMode == .app && settings.keepsReplay
             let audioDelayMs = launchMode == .app ? settings.pictureSetup(forDevice: video.uniqueID).audioDelayMs : 0
             if controls.recordingStartedAt != nil { capture.stopRecording() }
             let activeCapture = try await capture.start(
                 videoID: video.uniqueID, mode: modeChoice(for: video), audioID: audio?.uniqueID, volume: effectiveVolume,
-                allowsRecording: allowsRecording, keepsReplay: keepsReplay, audioDelayMs: audioDelayMs)
-            isRecorderAttached = allowsRecording
+                recordingQuality: recordingQuality, keepsReplay: keepsReplay, audioDelayMs: audioDelayMs)
+            attachedRecordingQuality = recordingQuality
             isReplayAttached = keepsReplay
             isAudioDelayAttached = audioDelayMs > 0
             attachedDeviceIDs = Set([video.uniqueID, audio?.uniqueID].compactMap { $0 })
