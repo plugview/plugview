@@ -84,7 +84,7 @@ extension AppDelegate {
     func readyDetails(for video: DeviceInfo) -> String {
         let hasAudio =
             options.isAudioEnabled && isAudioPermitted
-            && selectAudioDevice(from: DeviceCatalog.audioDevices(), for: video, matching: options.audioQuery) != nil
+            && matchingAudio(for: video) != nil
         let mode = DeviceCatalog.mode(ofVideoDevice: video.uniqueID, choice: modeChoice(for: video)).map { "\(ModeChoice($0).title) · " }
         return (mode ?? "") + (hasAudio ? localized("audio on") : localized("no audio"))
     }

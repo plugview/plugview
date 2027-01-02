@@ -276,7 +276,7 @@ extension AppDelegate: NSMenuItemValidation {
     // MARK: - Recording
 
     private func toggleRecording() {
-        guard case .playing = launcher.state, isRecorderAttached else { return }
+        guard case .playing = launcher.state, !isAttaching, isRecorderAttached else { return }
         if controls.recordingStartedAt != nil {
             capture.stopRecording()
             return
@@ -320,7 +320,18 @@ extension AppDelegate: NSMenuItemValidation {
             controls.toast = Toast(symbol: "exclamationmark.triangle", message: localized("Recording lost: \(localized(english: reason))"), isWarning: true)
         }
         guard !isReplay else { return }
-        if isQuittingAfterRecording { quitNow() } else { applyCaptureTools() }
+        if isQuittingAfterRecording {
+            quitNow()
+        } else {
+            applyCaptureTools()
+            resumeLateAudio()
+        }
+    }
+
+    private func resumeLateAudio() {
+        Task {
+            if case .playing(let video) = launcher.state { await attachLateAudio(to: video) }
+        }
     }
 
     /// Stops a recording in progress; returns whether quitting must wait for its file (at most 10 seconds).
@@ -399,5 +410,6 @@ extension AppDelegate: NSMenuItemValidation {
         replayURL = nil
         replayWindow = nil
         capture.setVolume(effectiveVolume)
+        resumeLateAudio()
     }
 }

@@ -57,3 +57,9 @@ public func selectAudioDevice(from candidates: [DeviceInfo], for video: DeviceIn
     if video.transport == .usb, usbCandidates.count == 1 { return usbCandidates[0] }
     return nil
 }
+
+/// Resolves a manual USB pick by exact ID, without falling back to another input while it is unplugged.
+public func playbackAudio(from inputs: [DeviceInfo], for video: DeviceInfo, selectedID: String?, launchQuery: String?) -> DeviceInfo? {
+    guard let selectedID else { return selectAudioDevice(from: inputs, for: video, matching: launchQuery) }
+    return inputs.first { $0.transport == .usb && $0.uniqueID == selectedID }
+}

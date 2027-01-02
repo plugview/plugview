@@ -58,6 +58,9 @@
 "Recording time" = "Tiempo de grabación";
 "Auto" = "Auto";
 "Resolution and frame rate" = "Resolución y cuadros por segundo";
+"Audio input" = "Entrada de audio";
+"Could not open audio input" = "No se pudo abrir la entrada de audio";
+"Input disconnected" = "Entrada desconectada";
 "Capture device" = "Dispositivo de captura";
 "Settings" = "Ajustes";
 "Full Screen" = "Pantalla completa";

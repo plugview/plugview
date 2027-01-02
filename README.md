@@ -32,7 +32,7 @@ thing: it opens the capture card and plays, with sound, at the lowest latency th
   [Measured numbers](docs/PERFORMANCE.md).
 - **Smooth by default.** Prefers the highest frame rate: 1080p60 beats 4K30. Or pick any mode the card offers;
   the choice is remembered per card.
-- **Sound included.** Finds the card's own audio input and plays it on your current output. Never your microphone.
+- **Sound included.** Finds the card's own audio input and plays it on your current output. Use the arrow next to mute to choose among multiple USB inputs.
 - **Plug and play.** Start it before or after plugging in. Unplug and replug and it re-attaches; it also
   recovers after the Mac wakes from sleep.
 - **Lives in the menu bar.** Plug a card in and plugview opens and plays; close the window and the card is
@@ -199,8 +199,10 @@ permission belongs to your terminal app (Terminal, iTerm, Warp, …). If you sai
 
 ## Troubleshooting
 
-- **No sound:** run `plugview --list` and pass the card's audio input with `--audio <name>`. plugview does
-  not guess when several USB audio inputs are connected.
+- **No sound:** if several USB inputs are connected, click the arrow next to mute and choose the card's HDMI
+  audio input. The Mac app remembers it for that card. Choose Automatic to clear it. In a terminal, a change
+  lasts until you quit; the first menu item restores your launch setting. You can also run `plugview --list`
+  and pass the input with `--audio <name>`.
 - **Choppy picture or low fps:** run `plugview --measure`. It shows the frame rate the card really delivers.
 - **Washed-out or too-dark colors (Switch):** set *System Settings › TV Output › RGB Range* on the console to
   match your card (try *Limited* first, then *Full*).

@@ -30,8 +30,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         onClose: { [weak self] in self?.windowDidClose() }
     )
 
+    private var audioInputIDs: [String: String] = [:]
     private var attachedDeviceIDs: Set<String> = []
-    var isAttaching = false
+    private var failedAudioID: String?
+    var isAttaching = false {
+        didSet { controls.isChangingCapture = isAttaching }
+    }
     var isAudioPermitted = false
     private var volumePercent: Int
     private var isMuted = false
@@ -59,7 +63,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var isRecordingFileOpen = false
     /// Quitting waits for the recording to be finished (`applicationShouldTerminate`).
     var isQuittingAfterRecording = false
-    var replayWindow: NSWindow?
+    var replayWindow: NSWindow? {
+        didSet { controls.isShowingReplay = replayWindow != nil }
+    }
     var replayURL: URL?
 
     init(options: RunOptions, launchMode: LaunchMode) {
@@ -73,6 +79,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controls.setVolume = { [weak self] percent in self?.perform(.setVolume(percent: percent)) }
         controls.toggleMute = { [weak self] in self?.perform(.toggleMute) }
         controls.toggleFullScreen = { [weak self] in self?.windowController.toggleFullScreen() }
+        if launchMode == .app { audioInputIDs = settings.audioInputIDs }
+        controls.defaultAudioQuery = options.audioQuery
+        controls.selectAudioInput = { [weak self] id in
+            Task { await self?.switchAudioInput(to: id) }
+        }
         controls.selectDevice = { [weak self] device in self?.switchPlayback(to: device) }
         controls.selectMode = { [weak self] choice in self?.selectMode(choice) }
         controls.setExpandsLimitedRange = { [weak self] isOn in self?.setExpandsLimitedRange(isOn) }
@@ -203,6 +214,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let hasNewDevice = !playableIDs.subtracting(knownPlayableIDs).isEmpty
         knownPlayableIDs = playableIDs
         controls.devices = devices
+        if options.isAudioEnabled && isAudioPermitted {
+            controls.audioInputs = DeviceCatalog.audioDevices().filter { $0.transport == .usb }
+        }
         send(.devicesChanged(devices))
         refreshModes()
         if launchMode == .app && !menuBar.isWindowOpen {
@@ -282,7 +296,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // A choice made while the card was starting.
             applyCaptureTools()
         }
-        let audio = await selectAudio(for: video)
+        var audio = await selectAudio(for: video)
         var isFreshStart = true
         if case .playing = launcher.state { isFreshStart = false }
         diagnostics.record("starting \(video.name)")
@@ -292,9 +306,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let keepsReplay = launchMode == .app && isReplayAllowed
             let audioDelayMs = launchMode == .app ? settings.pictureSetup(forDevice: video.uniqueID).audioDelayMs : 0
             if controls.recordingStartedAt != nil { capture.stopRecording() }
-            let activeCapture = try await capture.start(
-                videoID: video.uniqueID, mode: modeChoice(for: video), audioID: audio?.uniqueID, volume: effectiveVolume,
-                recordingQuality: recordingQuality, keepsReplay: keepsReplay, audioDelayMs: audioDelayMs)
+            func start(with input: DeviceInfo?) async throws -> ActiveCapture {
+                try await capture.start(
+                    videoID: video.uniqueID, mode: modeChoice(for: video), audioID: input?.uniqueID, volume: effectiveVolume,
+                    recordingQuality: recordingQuality, keepsReplay: keepsReplay, audioDelayMs: audioDelayMs)
+            }
+            let activeCapture: ActiveCapture
+            failedAudioID = nil
+            do {
+                activeCapture = try await start(with: audio)
+            } catch {
+                // A busy USB input must not strand the user on the failure screen without the menu.
+                guard let input = audio, input.uniqueID == audioInputIDs[video.uniqueID] else { throw error }
+                diagnostics.recordError("Could not start with \(input.name): \(error)")
+                activeCapture = try await start(with: nil)
+                failedAudioID = input.uniqueID
+                audio = nil
+                controls.toast = Toast(symbol: "speaker.slash", message: localized("Could not open audio input"), isWarning: true)
+            }
             attachedRecordingQuality = recordingQuality
             isReplayAttached = keepsReplay
             attachedDeviceIDs = Set([video.uniqueID, audio?.uniqueID].compactMap { $0 })
@@ -314,6 +343,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             send(.playbackStarted(video))
             controls.playingDeviceID = video.uniqueID
+            controls.audioInputID = audioInputIDs[video.uniqueID]
             refreshModes()
             showAttached(activeCapture, isFreshStart: isFreshStart)
             if launchMode == .app {
@@ -335,11 +365,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         await attach(video)
     }
 
+    private func switchAudioInput(to id: String?) async {
+        guard case .playing(let video) = launcher.state, controls.canChangeAudioInput, !isRecordingFileOpen,
+            audioInputIDs[video.uniqueID] != id || failedAudioID != nil
+        else { return }
+        audioInputIDs[video.uniqueID] = id
+        await attach(video)
+        if launchMode == .app, id.map({ attachedDeviceIDs.contains($0) }) ?? true {
+            settings.audioInputIDs[video.uniqueID] = id
+        }
+    }
+
+    func matchingAudio(for video: DeviceInfo) -> DeviceInfo? {
+        playbackAudio(from: DeviceCatalog.audioDevices(), for: video, selectedID: audioInputIDs[video.uniqueID], launchQuery: options.audioQuery)
+    }
+
     /// Restarts with sound when the card's audio input appears after its video, as it does on a replug.
-    private func attachLateAudio(to video: DeviceInfo) async {
+    func attachLateAudio(to video: DeviceInfo) async {
         let isPlayingWithoutSound = attachedDeviceIDs == [video.uniqueID]
-        guard isPlayingWithoutSound, !isAttaching, options.isAudioEnabled, isAudioPermitted,
-            selectAudioDevice(from: DeviceCatalog.audioDevices(), for: video, matching: options.audioQuery) != nil
+        guard isPlayingWithoutSound, controls.canChangeAudioInput, !isRecordingFileOpen, options.isAudioEnabled, isAudioPermitted,
+            let input = matchingAudio(for: video), input.uniqueID != failedAudioID
         else { return }
         await attach(video)
     }
@@ -354,7 +399,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let deadline = ContinuousClock.now + .seconds(Tuning.cardAudioWaitSeconds)
         repeat {
-            if let audio = selectAudioDevice(from: DeviceCatalog.audioDevices(), for: video, matching: options.audioQuery) { return audio }
+            if let audio = matchingAudio(for: video) { return audio }
             do {
                 try await Task.sleep(for: .milliseconds(50))
             } catch {
@@ -438,6 +483,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let device = Self.describe(notification.object)
                 MainActor.assumeIsolated {
                     guard let self else { return }
+                    if self.failedAudioID == deviceID { self.failedAudioID = nil }
                     self.diagnostics.record("disconnected \(device)")
                     if let deviceID, self.attachedDeviceIDs.contains(deviceID) {
                         self.detach(reason: "Capture device disconnected. Waiting for it to come back…")

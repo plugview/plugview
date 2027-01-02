@@ -136,6 +136,12 @@ struct AppSettings {
         nonmutating set { defaults.set(newValue?.path, forKey: Key.recordingDirectory) }
     }
 
+    /// A USB audio input per video device, absent for automatic matching.
+    var audioInputIDs: [String: String] {
+        get { defaults.dictionary(forKey: Key.audioInputIDs) as? [String: String] ?? [:] }
+        nonmutating set { defaults.set(newValue, forKey: Key.audioInputIDs) }
+    }
+
     /// The mode picked for a device; `nil` means automatic.
     func modeChoice(forDevice uniqueID: String) -> ModeChoice? {
         (defaults.dictionary(forKey: Key.modeChoices)?[uniqueID] as? String).flatMap(ModeChoice.init(key:))
@@ -160,6 +166,7 @@ struct AppSettings {
 
     private enum Key {
         static let preferredDeviceID = "PreferredVideoDeviceID"
+        static let audioInputIDs = "AudioInputIDs"
         static let modeChoices = "VideoModeChoices"
         static let expandsLimitedRange = "ExpandsLimitedRange"
         static let opensOnPlugIn = "OpensOnPlugIn"

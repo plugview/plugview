@@ -8,6 +8,19 @@ import PlugviewCore
 public final class ControlsModel {
     public var volumePercent = 100
     public var isMuted = false
+    public var isChangingCapture = false
+    public var isShowingReplay = false
+    public var canChangeAudioInput: Bool { recordingStartedAt == nil && !isChangingCapture && !isShowingReplay }
+    public var audioInputs: [DeviceInfo] = []
+    public var audioInputID: String?
+    public var defaultAudioQuery: String?
+    public var selectAudioInput: (String?) -> Void = { _ in }
+
+    /// Keep Automatic within reach even when the chosen input has gone away.
+    public var showsAudioInputMenu: Bool {
+        !isMiniPlayer && (audioInputs.count > 1 || audioInputID != nil || (defaultAudioQuery != nil && !audioInputs.isEmpty))
+    }
+
     /// Playable devices; the device menu appears only when there is more than one.
     public var devices: [DeviceInfo] = []
     public var playingDeviceID: String?

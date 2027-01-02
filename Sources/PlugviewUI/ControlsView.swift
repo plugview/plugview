@@ -16,6 +16,7 @@ public struct ControlsView: View {
     public var body: some View {
         HStack(spacing: 4) {
             muteButton
+            if model.showsAudioInputMenu { audioInputMenu }
             if !model.isMiniPlayer { volume }
             screenshotButton
             if model.canReplay { replayButton }
@@ -38,6 +39,39 @@ public struct ControlsView: View {
         .buttonStyle(ControlButtonStyle())
         .help(isSilent ? localized("Unmute (M)") : localized("Mute (M)"))
         .accessibilityLabel(isSilent ? localized("Unmute") : localized("Mute"))
+    }
+
+    private var audioInputMenu: some View {
+        let defaultTitle = model.defaultAudioQuery.map { "--audio " + $0 } ?? localized("Automatic")
+        let selected = model.audioInputs.first { $0.uniqueID == model.audioInputID }
+        return Menu {
+            Button {
+                model.selectAudioInput(nil)
+            } label: {
+                checkedLabel(defaultTitle, isChecked: model.audioInputID == nil)
+            }
+            Divider()
+            if model.audioInputID != nil && selected == nil {
+                checkedLabel(localized("Input disconnected"), isChecked: true)
+            }
+            ForEach(model.audioInputs, id: \.uniqueID) { input in
+                Button {
+                    model.selectAudioInput(input.uniqueID)
+                } label: {
+                    checkedLabel(input.name, isChecked: input.uniqueID == model.audioInputID)
+                }
+            }
+        } label: {
+            Image(systemName: "chevron.down").frame(width: 12)
+        }
+        .menuStyle(.button)
+        .buttonStyle(ControlButtonStyle())
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabled(!model.canChangeAudioInput)
+        .help(localized("Audio input"))
+        .accessibilityLabel(localized("Audio input"))
+        .accessibilityValue(model.audioInputID == nil ? defaultTitle : selected?.name ?? localized("Input disconnected"))
     }
 
     private var volume: some View {

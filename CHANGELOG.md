@@ -8,6 +8,8 @@ All notable changes to plugview are listed here. The format follows
 
 ### Added
 
+- On Mac, choose a USB audio input next to the volume slider. The app remembers it for each capture card.
+
 - The app can now ask for plugview Pro before recording, instant replay, looks and console profiles. It does not yet: until
   Pro is on sale they stay a free preview. When it does, nothing you saved is lost, clips stay yours to open and share, and
   playing, shapes, sharp pixels, color fixes and screenshots stay free.
